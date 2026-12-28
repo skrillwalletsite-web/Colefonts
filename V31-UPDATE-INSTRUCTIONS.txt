@@ -1,0 +1,38 @@
+COLEFONTS V3.1 — TEAM-SPECIFIC PLAYER PREVIEWS
+This ZIP includes the earlier V3 club-directory and automatic-preview update.
+If you have not installed V3 yet, you can skip that earlier ZIP and use this one.
+Use PLAYER_PREVIEW_SETUP.sql (it safely includes both V3 and V3.1 migrations).
+It assumes the earlier World Cup update has been installed.
+
+1. Open your existing ColeFonts Supabase project, SQL Editor, New query.
+2. Copy the contents of PLAYER_PREVIEW_SETUP.sql and click Run.
+3. Extract the ZIP. In GitHub Desktop open the existing ColeFonts repository
+   (Repository > Show in Explorer). Copy all extracted files and folders into it,
+   replacing matching files. Do not delete other files or change Vercel variables.
+4. Commit to main, Push origin and wait for Vercel deployment.
+
+PLAYER PREVIEW WORKFLOW
+- Selecting a club picks a roster-based player name, number and team-inspired
+  high-contrast colors. All 85 seeded clubs and 98 national teams have examples.
+- League-wide fonts retain one shared collection, with an example player rather
+  than a team-specific restriction. The tournament-wide collection has a neutral example.
+- Select the collection under Admin > Collections and click Edit to change the
+  default name, number and colors for later uploads. Defaults are saved in
+  Supabase; resetting restores the bundled example.
+- In Admin > Font catalogue, you can override that default per uploaded font.
+  Examples are sampled from documented rosters (see PLAYER-PRESET-SOURCES.tsv),
+  not a live captain feed. Verify the name and number against the actual season
+  when uploading a historic font. Some national roster examples are historical.
+- Collections with no reliable numbered roster use the team name as a neutral
+  fallback instead of a fabricated player. Enter the desired player manually.
+- Existing uploaded preview pictures and font files are preserved. To replace an
+  older COLE 27 preview: Edit > Generate from stored font > Use team default
+  name, number & colors > Save changes.
+- The rendering uses actual supported uploaded glyphs, with available unaccented
+  equivalents when a font lacks accents. Optional mockups are separate.
+- No live deployment has been performed. Production build and bundled preset
+  tests passed; the local browser executable was unavailable, so the new admin
+  workflow needs a live smoke test after deployment. Existing private font-file
+  protections remain unchanged. Paid checkout is not yet active.
+- Team/player identifiers are descriptive examples; no affiliation is implied.
+  Ensure you have any necessary rights for the fonts, images and sale listings.

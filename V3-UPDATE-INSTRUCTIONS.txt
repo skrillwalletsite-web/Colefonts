@@ -1,0 +1,49 @@
+COLEFONTS V3 — CLUB COLLECTIONS AND AUTOMATIC FONT PREVIEWS
+
+This update is for your existing ColeFonts website after the World Cup update.
+It does not require a new Supabase project, GitHub repository, or Vercel project.
+
+1. Open your existing ColeFonts Supabase project > SQL Editor > New query.
+2. Open CLUB_FONTS_PREVIEW_SETUP.sql in a text editor. Copy all of its contents,
+   paste into the SQL Editor, and click Run. This migration is replay-safe.
+   Do not run the full SUPABASE_SETUP.sql again; it is bundled for new installations.
+3. Extract ColeFonts-V3-Update.zip to a temporary folder.
+4. In GitHub Desktop, select your ColeFonts repository and main branch.
+   Click Repository > Show in Explorer (Ctrl+Shift+F).
+5. Copy ALL the extracted files and folders into that existing repository folder.
+   If Windows asks, replace existing files. Do not delete unrelated folders.
+6. In GitHub Desktop enter "ColeFonts V3 - club fonts and automatic previews",
+   click Commit to main, then Push origin.
+7. Wait for the Vercel deployment to finish and open your website.
+   No extra environment variables are needed.
+
+UPLOADING
+- For a font shared by domestic league clubs, select its league and League-wide.
+- For a club-specific cup, European competition, historic or custom font,
+  choose Club Fonts, select country and club, and enter its season/competition.
+- Choose Country Fonts / World Cup Fonts for the corresponding national collection.
+- Upload a TTF, OTF, WOFF or WOFF2 file, up to 10 MB. The preview generator
+  displays actual supported characters, not a generic replacement typeface.
+  Select example text, number, text color and background; keep strong contrast.
+- Preview images are public, original paid files remain in private storage.
+  Optional uploaded artwork is separate. Paid checkout is not enabled in this update.
+- For an older upload, Edit the font and generate a preview from its stored file.
+  Classify any older club-specific league uploads under Club Fonts manually.
+  No existing font records, prices or files are changed by the SQL.
+- Use the collection management page to add, enable/disable, and edit club countries,
+  plus upload or reset a club crest. Country and World Cup collections remain editable.
+
+CATALOGUE AND ASSETS
+- Initial curated directory: 85 clubs in 15 countries. It is not a complete
+  current league-membership list. You can grow it from the admin dashboard.
+- League and club crests are illustrative catalogue identifiers, using local
+  copies of ESPN team image assets and the existing bundled league logos.
+  Club names and marks belong to their respective owners; no affiliation is
+  implied. Confirm your rights to commercially use artwork and sell font files.
+- Example storefront cards are labelled Sample. They are not genuine licensed
+  club fonts; replace/sample with your own authorised uploads.
+- Character previews include supported Latin letters, numbers, selected accents,
+  symbols and other mapped characters. Not every Unicode glyph is listed.
+- Build, responsive browser, TrueType/OpenType/WOFF/WOFF2 and database
+  permission/migration tests were checked on a local test environment, not your
+  production Supabase instance or Vercel deployment.

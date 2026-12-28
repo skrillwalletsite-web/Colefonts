@@ -22,6 +22,9 @@ import {
   leagues,
   publicLeagues,
   isNationalCollection,
+  isLeagueWideCategory,
+  clubRegions,
+  normalizeName,
   licenses,
   fontLink,
   leagueName,
@@ -29,10 +32,10 @@ import {
   type Font,
   type LeagueId,
 } from "./content";
-import { Jersey } from "./Jersey";
+import { ClubCrest } from "./ClubCrest";
 import { publicUrl, loadJerseys, type JerseyRow } from "./Admin";
 import { CatalogueAdmin } from "./CatalogueAdmin";
-import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
+import { fontPreviewStyle, collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/anton";
 import "@fontsource-variable/oswald";
@@ -67,14 +70,14 @@ const applyUploads =
 const Catalogue = createContext<Font[]>([]);
 const Collections = createContext<CollectionRow[]>([]);
 const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId)?.price || 0)*l.qty;
-const leagueLink = (league: string, club?: string) => "#fonts?" + new URLSearchParams({league, ...(club ? {club} : {})}).toString();
+const leagueLink = (league: string, club?: string, region?:string) => "#fonts?" + new URLSearchParams({league, ...(club ? {club} : {}), ...(region ? {region} : {})}).toString();
 const links = (
   <>
     <a href="#fonts">All Fonts</a>
-    <a href={leagueLink("premier-league")}>Premier League</a>
-    <a href={leagueLink("laliga")}>LaLiga</a>
     <a href="#leagues">Leagues</a>
+    <a href={leagueLink("club")}>Club Fonts</a>
     <a href={leagueLink("country")}>Country Fonts</a>
+    <a href={leagueLink("world-cup")}>World Cup Fonts</a>
     <a href="#licenses">Licensing</a>
     
   </>
@@ -158,8 +161,11 @@ function Stepper({ qty, set }: { qty: number; set: (n: number) => void }) {
 }
 
 function TypeTester({ f }: { f: Font }) {
-  const [text, setText] = useState("COLE");
+  const [text, setText] = useState(()=>fontPreviewStyle(f).text+" "+fontPreviewStyle(f).number);
   const [size, setSize] = useState(44);
+  const tested=text.trim()||"TYPE HERE";
+  const supported=f.previewMetadata?.characters;
+  const display=supported?Array.from(tested).filter(c=>c===" "||supported.includes(c)).join(""):tested;
   return (
     <div className="tester">
       <div className="tester-row">
@@ -186,22 +192,29 @@ function TypeTester({ f }: { f: Font }) {
         className="tester-stage"
         style={{ fontFamily: f.stack, fontSize: size }}
       >
-        {text.trim() || "TYPE HERE"}
+        {display||" "}
       </div>
+      {display!==tested&&<p className="field-note">Characters outside the showcased character set have been omitted.</p>}
     </div>
   );
 }
 
+function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
+  const color=fontPreviewStyle(f);
+  return <div className={"typography-art"+(detail?" typography-detail":"")} style={!f.previewImage&&!f.sourcePath?{background:color.background,color:color.foreground}:undefined}>
+    {f.previewImage?<img className="type-preview-image" src={f.previewImage} alt={f.name+" — actual font specimen"} loading={detail?"eager":"lazy"}/>:
+      !f.sourcePath?<div className="type-sample" style={{fontFamily:f.stack}}><span style={{fontSize:`min(${Math.min(21,125/Math.max(1,Array.from(color.text).length))}cqi,${detail?65:41}px)`}}>{color.text}</span><strong>{color.number}</strong></div>:
+      <div className="type-preview-pending"><Layers3 size={38}/><span>Preview pending</span></div>}
+    {!detail&&<span className="type-price-tag">{f.sourcePath?(f.free?"Free":"Premium"):"Sample"}</span>}
+  </div>;
+}
 function FontCard({f}: {f: Font; add?: Add}) {
   return <article className="font-card">
     <a href={fontLink(f)} className="font-card-link">
-      <div className="font-art">
-        {f.jersey.image ? <img src={f.jersey.image} alt={f.name + " font preview"} loading="lazy"/> : f.sourcePath ? <div className="uploaded-placeholder"><Shirt size={48}/><span>View font details</span></div> : <Jersey f={f} small/>}
-        <span className="price-tag">{f.sourcePath ? (f.free ? "Free" : "Premium") : "Sample"}</span>
-      </div>
+      <TypographyArt f={f}/>
       <div className="font-card-info">
         <small>{leagueName(f.league)} · {seasonLabel(f)}</small>
-        <h3>{f.name}</h3><p>{clubLabel(f)}</p>
+        <h3>{f.name}</h3><p>{clubLabel(f)}{f.competition?" · "+f.competition:""}</p>
         <div className="row card-bottom"><b>{f.free ? "Free download" : "$" + f.price.toFixed(2)}</b><span>View font <ArrowRight size={17}/></span></div>
       </div>
     </a>
@@ -227,8 +240,6 @@ function usePreviewFont(f: Font) {
 }
 function Detail({f,add}: {f:Font;add:Add}) {
   const catalog = useContext(Catalogue);
-  const [name,setName]=useState("COLE");
-  const [number,setNumber]=useState("27");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
   const {stack,previewStatus}=usePreviewFont(f);
@@ -249,12 +260,16 @@ function Detail({f,add}: {f:Font;add:Add}) {
   return <section className="page detail-page">
     <a href={leagueLink(f.league)} className="back"><ArrowLeft/> {leagueName(f.league)}</a>
     <div className="split detail-split"><div>
-      {f.jersey.image ? <div className="jersey-photo"><img src={f.jersey.image} alt={f.name+" preview"}/></div> : <div className="detail-art">{live?<Jersey f={{...f,stack}}/>:<div className="uploaded-placeholder"><Shirt size={50}/><span>{previewStatus==="loading"?"Loading font preview…":"Preview unavailable"}</span></div>}</div>}
-      {live && <> <TypeTester f={{...f,stack}}/><div className="custom-kit"><div><label>Player name<input maxLength={20} value={name} onChange={e=>setName(e.target.value)}/></label><label>Squad number<input maxLength={3} inputMode="numeric" value={number} onChange={e=>setNumber(e.target.value.replace(/[^0-9]/g,""))}/></label></div><div className="custom-print" style={{fontFamily:stack}}><span>{name||"PLAYER"}</span><strong>{number||"00"}</strong></div></div></>}
+      <TypographyArt f={f} detail/>
+      {f.specimenImage&&<section className="specimen-panel"><h2>Character set</h2><p>{f.previewMetadata?.glyphCount||""} showcased letters, numbers and symbols from this font.</p><img src={f.specimenImage} alt={f.name+" character specimen. "+(f.previewMetadata?.characters||"Supported glyphs")} loading="lazy"/></section>}
+      {!f.sourcePath&&<section className="specimen-panel"><h2>Sample characters</h2><div className="sample-characters" style={{fontFamily:f.stack}}>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>0123456789</div></section>}
+      {live&&<TypeTester f={{...f,stack}}/>}
+      {f.sourcePath&&f.free&&!live&&!f.previewImage&&<p className="field-note">{previewStatus==="loading"?"Loading the free font…":"Live preview unavailable."}</p>}
+      {f.jersey.image&&<details className="optional-artwork"><summary>Optional jersey / artwork example</summary><img src={f.jersey.image} alt={f.name+" artwork example"} loading="lazy"/></details>}
     </div><div>
-      <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}</small>
+      <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}{f.competition?" · "+f.competition:""}</small>
       <h1>{f.name}</h1><h2 className="detail-price">{f.free?"Free":"$"+f.price.toFixed(2)}</h2>
-      <p>{f.description}</p><p className="weights">{f.weights}</p>
+      <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&!f.free&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
       {!f.sourcePath && <p className="sample-note">Built-in sample typeface; not an official club or league font. Actual uploaded fonts appear under their own collection.</p>}
       {f.free ? <button className="cta" disabled={busy} onClick={download}><Download size={20}/>{busy?"Preparing…":"Download font"}</button> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
       {notice && <p role="status">{notice}</p>}
@@ -270,27 +285,69 @@ function Listing({page}: {page:string}) {
   const requestedLeague=params.get("league");
   const initial=leagues.some(l=>l.id===requestedLeague)?requestedLeague!:"all";
   const [league,setLeague]=useState(initial);
-  const [club,setClub]=useState(params.get("club")||"all");
+  const [club,setClub]=useState(params.get("club")||(isLeagueWideCategory(initial)?leagueWide:"all"));
+  const [region,setRegion]=useState(params.get("region")||"all");
   const [season,setSeason]=useState("all");
   const [query,setQuery]=useState(params.get("q")||"");
   const [price,setPrice]=useState("all");
-  const clubOptions=Array.from(new Set(collections.filter(c=>league==="all"||c.league===league).map(c=>c.name))).sort((a,b)=>a.localeCompare(b));
+  const leagueWideView=isLeagueWideCategory(league);
+  const inClubDirectory=league==="club";
+  const availableRegions=[...new Set(collections.filter(c=>c.league==="club"&&c.name!==leagueWide).map(collectionRegion))].sort();
+  const eligibleCollections=collections.filter(c=>(league==="all"||c.league===league)&&(!inClubDirectory||region==="all"||collectionRegion(c)===region)&&(!inClubDirectory||c.name!==leagueWide||catalog.some(f=>f.league==="club"&&sameCollection(clubLabel(f),c.name))));
+  const clubOptions=Array.from(new Set(eligibleCollections.map(c=>c.name))).sort((a,b)=>a.localeCompare(b));
   const hiddenClub=club!=="all"&&!clubOptions.some(c=>sameCollection(c,club));
-  const seasonOptions=Array.from(new Set(catalog.filter(f=>league==="all"||f.league===league).map(seasonLabel).filter(Boolean))).sort().reverse();
-  const shown=catalog.filter(f=>(league==="all"||f.league===league)&&(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(price==="free"?f.free:!f.free))&&matchesFont(f,query));
+  const scoped=catalog.filter(f=>(league==="all"||f.league===league)&&(!inClubDirectory||region==="all"||f.clubRegion===region)&&
+    (leagueWideView?(club!=="all"&&club!==leagueWide?sameCollection(clubLabel(f),club):sameCollection(clubLabel(f),leagueWide)):true));
+  const seasonOptions=Array.from(new Set(scoped.filter(f=>club==="all"||sameCollection(clubLabel(f),club)).map(seasonLabel).filter(Boolean))).sort().reverse();
+  const shown=scoped.filter(f=>(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(price==="free"?f.free:!f.free))&&matchesFont(f,query));
+  const changeLeague=(id:string)=>{setLeague(id);setClub(isLeagueWideCategory(id)?leagueWide:"all");setRegion("all");setSeason("all");};
+  const selectedClub=inClubDirectory&&club!=="all"?eligibleCollections.find(c=>sameCollection(c.name,club)):undefined;
   return <section className="page catalogue-page">
-    <div className="catalogue-heading"><small>Football typography</small><h1>{league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1><p className="lede">Find your next nameset by club, country, font name or year.</p></div>
+    <div className="catalogue-heading">
+      <small>Football typography</small>
+      {selectedClub&&<div className="club-heading-mark"><ClubCrest club={selectedClub}/></div>}
+      <h1>{selectedClub?selectedClub.name+" fonts":league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1>
+      <p className="lede">{leagueWideView?"One league-wide typeface for the clubs across this league.":inClubDirectory?"Find original club-specific lettering, by country, club, competition and season.":"Find your next nameset by club, country, font name or year."}</p>
+      {selectedClub&&<a className="back" href={leagueLink("club",undefined,region==="all"?undefined:region)}><ArrowLeft size={17}/> Browse club directory</a>}
+    </div>
     <div className="catalogue-search"><Search size={22}/><input type="search" aria-label="Search by font name, club, country or year" placeholder="Search — e.g. Argentina 2022, Arsenal 2024" value={query} onChange={e=>setQuery(e.target.value)}/></div>
     <div className="catalogue-filters">
-      <label>Category<select aria-label="League" value={league} onChange={e=>{setLeague(e.target.value);setClub("all");setSeason("all");}}><option value="all">All categories</option>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}{league==="club"&&<option value="club">Club Fonts</option>}</select></label>
-      <label>{isNationalCollection(league)?"Country / team":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>setClub(e.target.value)}><option value="all">{isNationalCollection(league)?"All national teams":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+      <label>Category<select aria-label="League" value={league} onChange={e=>changeLeague(e.target.value)}><option value="all">All categories</option>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+      {inClubDirectory&&<label>Club country<select aria-label="Club country" value={region} onChange={e=>{setRegion(e.target.value);setClub("all");setSeason("all");}}><option value="all">All countries</option>{availableRegions.map(r=><option key={r}>{r}</option>)}</select></label>}
+      {!leagueWideView&&<label>{inClubDirectory?"Club":isNationalCollection(league)?"Country / team":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>{setClub(e.target.value);setSeason("all");}}><option value="all">{inClubDirectory?"All clubs":isNationalCollection(league)?"All national teams":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}
       <label>Year / season<select aria-label="Season" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">All seasons</option>{seasonOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
       <label>Price<select aria-label="Price" value={price} onChange={e=>setPrice(e.target.value)}><option value="all">All prices</option><option value="free">Free</option><option value="paid">Premium</option></select></label>
     </div>
-    <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");setLeague("all");setClub("all");setSeason("all");setPrice("all");}}>Clear filters</button></div>
-    {hiddenClub ? <div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub("all")}>Browse available collections</button></div> : shown.length ? <div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div> : <div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New collections will appear as fonts are published.</p><button className="cta" onClick={()=>{setQuery("");setClub("all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
-    {league!=="all" && <ClubDirectory key={league} league={league}/>}
+    {leagueWideView&&club!==leagueWide&&club!=="all"&&<p className="sample-note">You are viewing an older club collection. New club-specific typefaces are organized in <a className="under" href={leagueLink("club")}>Club Fonts</a>.</p>}
+    {leagueWideView&&club===leagueWide&&<a className="club-crosslink" href={leagueLink("club")}><Shield size={21}/> Looking for club-specific lettering? Browse Club Fonts <ArrowRight size={17}/></a>}
+    {inClubDirectory&&club==="all"&&<ClubBrowser region={region}/>}
+    <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");changeLeague("all");setPrice("all");}}>Clear filters</button></div>
+    {hiddenClub?<div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub(leagueWideView?leagueWide:"all")}>Browse available collections</button></div>:shown.length?<div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div>:<div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New fonts will appear here when published.</p><button className="cta" onClick={()=>{setQuery("");setClub(leagueWideView?leagueWide:"all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
+    {isNationalCollection(league)&&<ClubDirectory key={league} league={league}/>}
   </section>
+}
+function ClubBrowser({region}:{region:string}){
+  const collections=useContext(Collections);
+  const catalog=useContext(Catalogue);
+  const [search,setSearch]=useState("");
+  const [expanded,setExpanded]=useState(false);
+  const clubs=collections.filter(c=>c.league==="club"&&c.name!==leagueWide&&(region==="all"||collectionRegion(c)===region));
+  const filtered=clubs.filter(c=>normalizeName(c.name+" "+collectionRegion(c)).includes(normalizeName(search)));
+  const groups=[...new Set([...clubRegions,...filtered.map(collectionRegion)])].filter(r=>filtered.some(c=>collectionRegion(c)===r));
+  const displayed=expanded||search.trim()||region!=="all"?groups:groups.slice(0,5);
+  return <section className="club-browser">
+    <div className="row heading"><div><h2>Explore club collections</h2><p>{filtered.length} {filtered.length===1?"club":"clubs"} · {groups.length} {groups.length===1?"country":"countries"}</p></div></div>
+    <div className="catalogue-search directory-search"><Search size={20}/><input type="search" aria-label="Find a club" placeholder="Find a club or country…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+    {displayed.map(r=><section key={r} className="club-region">
+      <div className="club-region-title"><CountryFlag name={r}/><h3>{r}</h3><span>{filtered.filter(c=>collectionRegion(c)===r).length} clubs</span></div>
+      <div className="crest-grid">{filtered.filter(c=>collectionRegion(c)===r).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
+        const count=catalog.filter(f=>f.league==="club"&&sameCollection(clubLabel(f),c.name)).length;
+        return <a key={c.normalized_name} className="crest-card" href={leagueLink("club",c.name,r)}><ClubCrest club={c}/><div><strong>{c.name}</strong><small>{count?count+" font"+(count===1?"":"s"):"Coming soon"}</small></div><ChevronRight size={16}/></a>;
+      })}</div>
+    </section>)}
+    {!groups.length&&<p className="empty-state">No matching club collections.</p>}
+    {groups.length>displayed.length&&<button className="under directory-more" onClick={()=>setExpanded(true)}>Show all {groups.length} countries <ArrowRight size={16}/></button>}
+  </section>;
 }
 function ClubDirectory({league}: {league:string}) {
   const catalog=useContext(Catalogue);
@@ -314,7 +371,7 @@ function ClubDirectory({league}: {league:string}) {
 }
 function Leagues() {
   const collections=useContext(Collections);
-  return <section className="page"><h1>Leagues & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><span>{collections.filter(c=>c.league===l.id).length} collections</span><ArrowRight/></a>)}</div></section>
+  return <section className="page"><h1>Leagues, clubs & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><span>{isLeagueWideCategory(l.id)?"League-wide fonts":collections.filter(c=>c.league===l.id&&c.name!==leagueWide).length+" collections"}</span><ArrowRight/></a>)}</div></section>
 }
 function Basket({
   lines,
@@ -341,7 +398,7 @@ function Basket({
         return (
           <div className="line" key={l.fontId + "-" + l.licenseId}>
             <div className="glyph chip" style={{ fontFamily: f.stack }}>
-              27
+              {fontPreviewStyle(f).number}
             </div>
             <div>
               <a href={fontLink(f)}>{f.name}</a>
@@ -385,7 +442,7 @@ function Find() {
   const [query,set]=useState("");
   const catalog=useContext(Catalogue);
   const results=catalog.filter(f=>matchesFont(f,query));
-  return <><input autoFocus aria-label="Search fonts by name, club or year" type="search" placeholder="Font name, club or season" value={query} onChange={e=>set(e.target.value)}/>{results.map(f=><a className="line search-result" href={fontLink(f)} key={f.id}><span className="glyph chip">27</span><div><b>{f.name}</b><p>{clubLabel(f)} · {seasonLabel(f)}</p></div><ArrowRight/></a>)}{!results.length&&<p>No fonts found.</p>}</>
+  return <><input autoFocus aria-label="Search fonts by name, club or year" type="search" placeholder="Font name, club or season" value={query} onChange={e=>set(e.target.value)}/>{results.map(f=><a className="line search-result" href={fontLink(f)} key={f.id}><span className="glyph chip">{fontPreviewStyle(f).number}</span><div><b>{f.name}</b><p>{clubLabel(f)} · {seasonLabel(f)}</p></div><ArrowRight/></a>)}{!results.length&&<p>No fonts found.</p>}</>
 }
 function Drawer({
   title,
@@ -472,7 +529,7 @@ function Footer({ open }: { open: (s: string) => void }) {
 }
 
 function Hero() {
-  return <section className="hero"><div className="copy"><small>Football fonts & namesets</small><h1>Give the game<br/>your <em>type.</em></h1><p>Discover jersey lettering, numbers and football fonts from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a><a className="cta ghost" href="#leagues">Browse by club</a></div></div><div className="hero-caption"><span>COLE 27</span><small>Football type collection</small></div></section>
+  return <section className="hero"><div className="copy"><small>Football fonts & namesets</small><h1>Give the game<br/>your <em>type.</em></h1><p>Discover jersey lettering, numbers and football fonts from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a><a className="cta ghost" href={leagueLink("club")}>Browse by club</a></div></div><div className="hero-caption"><span>COLE 27</span><small>Football type collection</small></div></section>
 }
 function Home() {
   const catalog=useContext(Catalogue);
@@ -481,7 +538,7 @@ function Home() {
     <section className="quick-browse"><div className="quick-league"><a href={leagueLink("premier-league")}><CollectionMark id="premier-league"/><div><strong>Premier League</strong><small>English football fonts</small></div><ArrowRight/></a><a href={leagueLink("laliga")}><CollectionMark id="laliga"/><div><strong>LaLiga</strong><small>Spanish football fonts</small></div><ArrowRight/></a></div>
     <form className="catalogue-search" onSubmit={e=>{e.preventDefault();location.hash="#fonts?"+new URLSearchParams({q}).toString();}}><Search size={22}/><input aria-label="Search fonts by name or year" type="search" placeholder="Search by name, club, country or year…" value={q} onChange={e=>setQ(e.target.value)}/><button className="search-submit" type="submit">Search</button></form></section>
     <section className="page home-featured"><div className="row heading"><div><small>Discover the collection</small><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div><div className="grid">{catalog.slice(0,8).map(f=><FontCard key={f.id} f={f}/>)}</div></section>
-    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
+    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league, club & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
     </>;
 }
 export function App() {

@@ -1,3 +1,6 @@
+import clubSeed from "./club-directory.json";
+import teamPresets from "./team-preview-presets.json";
+
 export const shop = {
   name: "ColeFonts",
   tagline:
@@ -55,6 +58,11 @@ export const leagues: {
     note: "Jersey lettering from North American football clubs.",
   },
   {
+    id: "club",
+    name: "Club Fonts",
+    note: "Club-specific matchday, European and cup namesets. Browse by country and team.",
+  },
+  {
     id: "country",
     name: "Country Fonts",
     note: "National team namesets and international tournament lettering.",
@@ -64,17 +72,35 @@ export const leagues: {
     name: "World Cup Fonts",
     note: "Tournament lettering and national team namesets across World Cup editions.",
   },
-  {
-    id: "club",
-    name: "Club Fonts",
-    note: "Iconic single-club lettering for one-club supporters.",
-  },
 ];
 
-// Keep legacy club records readable/editable without advertising that old category.
-export const publicLeagues = leagues.filter(l => l.id !== "club");
+export const publicLeagues = leagues;
 export const isNationalCollection = (league: string) => league === "country" || league === "world-cup";
-export const adminLeagueName = (id: LeagueId) => id === "club" ? "Club Fonts (legacy)" : leagueName(id);
+export const isLeagueWideCategory = (league: string) => ["premier-league","laliga","serie-a","bundesliga","saudi-pro-league","mls"].includes(league);
+export const adminLeagueName = (id: LeagueId) => leagueName(id);
+export const clubDirectorySeed = clubSeed;
+export const clubRegions = [...new Set(clubSeed.map(c=>c.region))];
+export const normalizeName = (s:string) => s.normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase();
+export const findClub = (name:string) => clubSeed.find(c=>normalizeName(c.name)===normalizeName(name));
+export type PreviewStyle = { text: string; number: string; background: string; foreground: string };
+export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number };
+type PlayerPreset = PreviewStyle & { reference: string };
+const playerPresets = teamPresets as {clubs: Record<string,PlayerPreset>; countries: Record<string,PlayerPreset>; leagues:Record<string,PlayerPreset>};
+const teamKey = (name:string)=>normalizeName(name).replace(/[’']/g,"");
+export function findPlayerPreset(league:string,club:string):PlayerPreset|undefined {
+  const key=teamKey(club);
+  if (isNationalCollection(league) && club!=="Tournament-wide") return playerPresets.countries[key];
+  if (club && club!=="League-wide" && club!=="Tournament-wide") return playerPresets.clubs[key];
+  return playerPresets.leagues[league];
+}
+export const defaultPreviewStyle = (league: string, club: string, override?: PreviewStyle|null):PreviewStyle => {
+  if(override&&typeof override.text==="string"&&typeof override.number==="string"&&/^#[0-9a-f]{6}$/i.test(override.background)&&/^#[0-9a-f]{6}$/i.test(override.foreground))return {...override};
+  const preset=findPlayerPreset(league,club);
+  if(preset){const {text,number,background,foreground}=preset;return {text,number,background,foreground};}
+  const c=findClub(club);
+  // No invented player names for teams without a verified roster example.
+  return {text:(club&&club!=="League-wide"&&club!=="Tournament-wide"?club:"MATCHDAY").toUpperCase().slice(0,24),number:"10",background:c?.color||"#172943",foreground:c?.ink||"#ffffff"};
+};
 
 export type Font = {
   id: number | string;
@@ -83,6 +109,12 @@ export type Font = {
   club?: string;
   season?: string;
   sourcePath?: string;
+  competition?: string;
+  clubRegion?: string;
+  previewImage?: string;
+  specimenImage?: string;
+  previewMetadata?: PreviewMetadata;
+  previewPreset?: PreviewStyle;
   style: string;
   description: string;
   free: boolean;
@@ -112,6 +144,7 @@ export const fonts: Font[] = [
     id: 0,
     name: "Premier Style",
     league: "premier-league",
+    club: "League-wide",
     style: "The Premier League look",
     description:
       "Our flagship font. Heavy condensed letterforms modelled on the lettering used by the Premier League — scoreboard numerals, broadcast graphics and shirt numbering. If you want matchday in a headline, start here.",
@@ -135,7 +168,7 @@ export const fonts: Font[] = [
   {
     id: 1,
     name: "Nou Camp",
-    league: "laliga",
+    league: "club",
     style: "LaLiga showcase font",
     description:
       "Wide, confident letterforms in the Spanish league tradition. Built for Blaugrana graphics, El Clásico watch posters and anything that needs a bit of Catalan swagger.",
@@ -159,7 +192,7 @@ export const fonts: Font[] = [
   {
     id: 2,
     name: "Südkurve",
-    league: "bundesliga",
+    league: "club",
     style: "Bundesliga showcase font",
     description:
       "Sharp, engineered lettering from the German terraces. Precision-built for scoreboard graphics, Munich ultra banners and any numbers that need to look faster.",
@@ -183,7 +216,7 @@ export const fonts: Font[] = [
   {
     id: 3,
     name: "Curva Nord",
-    league: "serie-a",
+    league: "club",
     style: "Serie A showcase font",
     description:
       "Italian flair with an edge — squarish, elegant lettering for Nerazzurri graphics, Derby d'Italia posters and European nights.",
@@ -207,7 +240,7 @@ export const fonts: Font[] = [
   {
     id: 4,
     name: "Riyadh Nights",
-    league: "saudi-pro-league",
+    league: "club",
     style: "Saudi Pro League showcase font",
     description:
       "Sleek and tall, drawn for the league that took over the transfer window. Made for desert-night matchday graphics and Saudi league watch guides.",
@@ -231,7 +264,7 @@ export const fonts: Font[] = [
   {
     id: 5,
     name: "Terrace Condensed",
-    league: "premier-league",
+    league: "club",
     style: "Squad numbers & banners",
     description:
       "A tall condensed workhorse. Built for terrace banners, fixture lists and tight headline spaces where every inch counts.",
@@ -255,7 +288,7 @@ export const fonts: Font[] = [
   {
     id: 6,
     name: "Scoreboard Slab",
-    league: "premier-league",
+    league: "club",
     style: "Old-school grounds",
     description:
       "Flat-topped and unapologetic, inspired by the flip-board scoreboards of older grounds. Zero-nonsense capitals that punch through grass-stained photography.",
@@ -279,7 +312,7 @@ export const fonts: Font[] = [
   {
     id: 7,
     name: "Away Days",
-    league: "laliga",
+    league: "club",
     style: "Fanzines & stickers",
     description:
       "A rounded, loud display font with the energy of a coach full of fans. Made for fanzine covers, sticker sheets and club social posts.",

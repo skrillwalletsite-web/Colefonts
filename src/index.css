@@ -1549,3 +1549,78 @@ header :focus-visible,.hero :focus-visible,footer :focus-visible{outline-color:#
   .quick-league .collection-mark {width:33px;height:34px;}
   .quick-league .collection-mark img {width:29px;height:29px;}
 }
+
+/* V3 — football typography marketplace */
+.typography-art {
+  position:relative;display:grid;place-items:center;aspect-ratio:900/650;
+  overflow:hidden;background:#172943;color:white;border-bottom:1px solid #d4dbe6;
+}
+.typography-art .type-preview-image{display:block;width:100%;height:100%;object-fit:contain}
+.typography-art .type-sample{width:calc(100% - 22px);height:calc(100% - 22px);border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 36%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px;overflow:hidden}
+.type-sample span{font-size:clamp(19px,2.4vw,41px);letter-spacing:.035em;line-height:1}
+.type-sample strong{font-size:clamp(65px,9vw,137px);line-height:.95;font-weight:400;letter-spacing:-.045em}
+.type-price-tag{position:absolute;top:8px;left:8px;background:#fff;color:#14263b;border:1px solid #c8d4e1;padding:4px 8px;border-radius:5px;font:700 10px/1.2 "DM Sans Variable",system-ui,sans-serif}
+.type-preview-pending{display:flex;flex-direction:column;align-items:center;gap:9px;color:#f0f4f9;font-size:13px;padding:20px;text-align:center}
+.typography-detail{border-radius:11px;border:1px solid #c9d3e2}
+.typography-detail .type-sample span{font-size:clamp(32px,6vw,65px)}
+.typography-detail .type-sample strong{font-size:clamp(120px,19vw,250px)}
+.specimen-panel{margin-top:22px;padding:18px;border:1px solid #d5dfea;border-radius:12px;background:#fff}
+.specimen-panel h2{font-size:24px}
+.specimen-panel p{font-size:14px;color:#526179;margin:5px 0 14px}
+.specimen-panel img{display:block;width:100%;height:auto;max-height:2000px;object-fit:contain;border-radius:8px}
+.sample-characters{margin-top:16px;font-size:clamp(20px,3vw,34px);line-height:1.6;overflow-wrap:anywhere}
+.optional-artwork img{display:block;width:100%;max-height:450px;object-fit:contain;background:#eef2f7}
+.catalogue-filters:has(select[aria-label="Club country"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+.club-crosslink{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 18px;background:#eaf2ff;border:1px solid #adc3e3;border-radius:10px;font-size:14px;color:#1b4a91;font-weight:700;margin:16px 0}
+.club-heading-mark .club-crest{width:76px;height:76px;margin-bottom:12px}
+.club-heading-mark .club-crest img{width:64px;height:64px}
+.club-browser{margin:26px 0 32px;padding:22px;background:#edf2f8;border:1px solid #cfdae8;border-radius:15px}
+.club-browser .heading{margin-bottom:17px}
+.club-browser .heading h2{font-size:clamp(25px,3vw,36px)}
+.club-browser .heading p{margin:4px 0 0;color:#536178;font-size:14px}
+.club-region{margin:23px 0}
+.club-region-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.club-region-title h3{font-size:21px;letter-spacing:-.03em}
+.club-region-title .country-flag{font-size:23px;display:inline-grid;place-items:center}
+.club-region-title>span:last-child{margin-left:auto;color:#526179;font-size:12px;font-weight:600}
+.crest-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.crest-card{display:flex;align-items:center;gap:10px;padding:11px;background:#fff;min-width:0;border:1px solid #d6dfe9;border-radius:10px;min-height:76px}
+.crest-card:hover{border-color:#3459a2;background:#f8faff}
+.crest-card>div{min-width:0;flex:1}
+.crest-card strong{font-weight:750;font-size:14px;line-height:1.25;overflow-wrap:anywhere;display:block}
+.crest-card small{font-size:11px;letter-spacing:0;text-transform:none;color:#526179;margin-top:3px}
+.crest-card>svg{color:#526179;}
+.club-crest{display:inline-grid;place-items:center;width:50px;height:50px;flex:none;background:#f8fafc;border-radius:8px;border:1px solid #e0e8f2;color:#3d5271}
+.club-crest img{display:block;object-fit:contain;width:44px;height:44px}
+.collection-row-label{display:flex!important;align-items:center;gap:10px}
+.collection-row-label>div{display:grid;gap:3px}
+.collection-row-actions{display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
+.club-edit-form{background:#edf3fa;padding:16px;border-radius:10px;margin:12px 0}
+.preview-studio{margin:18px 0;padding:15px;border:1px solid #bdcde0;background:#f2f6fc;border-radius:10px}
+.preview-studio .row p{margin:3px 0 10px;color:#526179;font-size:13px}
+.preview-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preview-controls input[type="color"]{padding:4px;height:48px;min-width:0;width:100%;cursor:pointer}
+.preview-generated{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:start;margin-top:12px}
+.preview-generated img{max-width:100%;width:100%;height:auto;border-radius:8px;border:1px solid #d3dce8}
+.preview-generated img+img{max-height:500px;object-fit:contain;background:white;object-position:top}
+.preview-studio-empty{min-height:160px;background:#e2eaf5;color:#435571;display:grid;place-content:center;justify-items:center;gap:8px;padding:17px;text-align:center;border:1px dashed #a4b5cf;border-radius:9px;font-size:14px;margin:10px 0}
+.preview-regenerate{margin:5px 0 12px}
+@media(max-width:970px){.crest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalogue-filters:has(select[aria-label="Club country"]){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ .club-browser{padding:13px;margin-top:18px}.club-browser .heading{margin-bottom:9px}.club-region-title h3{font-size:18px}
+ .crest-grid{gap:7px}.crest-card{padding:9px 7px;gap:7px;min-height:68px}.crest-card strong{font-size:12px}.crest-card small{font-size:10px}.crest-card>svg{display:none}.club-crest{width:39px;height:39px}.club-crest img{width:34px;height:34px}
+ .catalogue-filters:has(select[aria-label="Club country"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .type-sample span{font-size:clamp(17px,5vw,28px)}.type-sample strong{font-size:clamp(45px,15vw,91px)}.type-price-tag{font-size:9px;top:5px;left:5px;padding:3px 5px}
+ .typography-detail .type-sample span{font-size:clamp(32px,10vw,48px)}.typography-detail .type-sample strong{font-size:clamp(110px,34vw,195px)}
+}
+@media(max-width:340px){.crest-grid{grid-template-columns:1fr}.club-browser{padding:10px}.crest-card strong{font-size:14px}}
+
+/* Size longer player surnames against the preview card instead of the viewport. */
+.typography-art .type-sample{container-type:inline-size}
+.type-sample span{white-space:nowrap;text-align:center;max-width:100%}
+
+.collection-player-example{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:10px;background:#172943;padding:20px;margin:12px 0;min-height:120px;overflow-wrap:anywhere;text-align:center}
+.collection-player-example strong{font-size:clamp(16px,3vw,24px);letter-spacing:.04em}
+.collection-player-example b{font-size:66px;line-height:1}
+.club-edit-form .preview-controls{margin:12px 0}
+.club-edit-form>.cta{margin-top:14px}

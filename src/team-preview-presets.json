@@ -1,0 +1,1338 @@
+{
+  "clubs": {
+    "arsenal": {
+      "text": "ØDEGAARD",
+      "number": "8",
+      "background": "#9e1121",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "chelsea": {
+      "text": "JAMES",
+      "number": "24",
+      "background": "#124397",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "manchester united": {
+      "text": "B. FERNANDES",
+      "number": "8",
+      "background": "#a91721",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "liverpool": {
+      "text": "VAN DIJK",
+      "number": "4",
+      "background": "#b51b2b",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "tottenham hotspur": {
+      "text": "ROMERO",
+      "number": "17",
+      "background": "#e9edf6",
+      "foreground": "#132341",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "manchester city": {
+      "text": "HAALAND",
+      "number": "9",
+      "background": "#b9d9f0",
+      "foreground": "#112846",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "newcastle united": {
+      "text": "GORDON",
+      "number": "10",
+      "background": "#142033",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "aston villa": {
+      "text": "MCGINN",
+      "number": "7",
+      "background": "#761b42",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "everton": {
+      "text": "COLEMAN",
+      "number": "23",
+      "background": "#124397",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "leeds united": {
+      "text": "JAMES",
+      "number": "7",
+      "background": "#f7f7f0",
+      "foreground": "#101828",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "nottingham forest": {
+      "text": "GIBBS-WHITE",
+      "number": "10",
+      "background": "#b6202e",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "barcelona": {
+      "text": "YAMAL",
+      "number": "10",
+      "background": "#142f69",
+      "foreground": "#ffdb63",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "real madrid": {
+      "text": "BELLINGHAM",
+      "number": "5",
+      "background": "#f1f0e9",
+      "foreground": "#19263b",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "atletico madrid": {
+      "text": "GRIEZMANN",
+      "number": "7",
+      "background": "#b91d35",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "sevilla": {
+      "text": "ALEXIS",
+      "number": "10",
+      "background": "#b82032",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "valencia": {
+      "text": "HUGO DURO",
+      "number": "9",
+      "background": "#f5f2ea",
+      "foreground": "#101828",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "athletic club": {
+      "text": "N. WILLIAMS",
+      "number": "10",
+      "background": "#a81c30",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "real betis": {
+      "text": "ANTONY",
+      "number": "7",
+      "background": "#087345",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "villarreal": {
+      "text": "GERARD",
+      "number": "7",
+      "background": "#f5df44",
+      "foreground": "#101828",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "real sociedad": {
+      "text": "OYARZABAL",
+      "number": "10",
+      "background": "#21569c",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "bayern munchen": {
+      "text": "KANE",
+      "number": "9",
+      "background": "#b82033",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "borussia dortmund": {
+      "text": "GUIRASSY",
+      "number": "9",
+      "background": "#f9dd26",
+      "foreground": "#172033",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "bayer leverkusen": {
+      "text": "ANDRICH",
+      "number": "8",
+      "background": "#a51f27",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "rb leipzig": {
+      "text": "RAUM",
+      "number": "22",
+      "background": "#f3f3ed",
+      "foreground": "#101828",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "schalke 04": {
+      "text": "DZEKO",
+      "number": "10",
+      "background": "#124397",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga 2 · ESPN squad example"
+    },
+    "eintracht frankfurt": {
+      "text": "KNAUFF",
+      "number": "7",
+      "background": "#a71930",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "borussia monchengladbach": {
+      "text": "KLEINDIENST",
+      "number": "11",
+      "background": "#1c2828",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "werder bremen": {
+      "text": "WEISER",
+      "number": "8",
+      "background": "#126448",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "ac milan": {
+      "text": "LEÃO",
+      "number": "10",
+      "background": "#971f30",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "inter milan": {
+      "text": "LAUTARO",
+      "number": "10",
+      "background": "#18478b",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "juventus": {
+      "text": "YILDIZ",
+      "number": "10",
+      "background": "#172033",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "napoli": {
+      "text": "MCTOMINAY",
+      "number": "8",
+      "background": "#146ca5",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "roma": {
+      "text": "PELLEGRINI",
+      "number": "7",
+      "background": "#78283d",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "lazio": {
+      "text": "ZACCAGNI",
+      "number": "10",
+      "background": "#b4d5ed",
+      "foreground": "#101828",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "fiorentina": {
+      "text": "GUDMUNDSSON",
+      "number": "10",
+      "background": "#52237d",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "atalanta": {
+      "text": "SCAMACCA",
+      "number": "9",
+      "background": "#184a87",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "paris saint-germain": {
+      "text": "DEMBÉLÉ",
+      "number": "10",
+      "background": "#1e365a",
+      "foreground": "#ffffff",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "marseille": {
+      "text": "GREENWOOD",
+      "number": "10",
+      "background": "#9ed9f3",
+      "foreground": "#101828",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "lyon": {
+      "text": "TOLISSO",
+      "number": "8",
+      "background": "#f2f2ed",
+      "foreground": "#101828",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "monaco": {
+      "text": "GOLOVIN",
+      "number": "10",
+      "background": "#b52036",
+      "foreground": "#ffffff",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "lille": {
+      "text": "GIROUD",
+      "number": "9",
+      "background": "#af2635",
+      "foreground": "#ffffff",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "lens": {
+      "text": "THAUVIN",
+      "number": "10",
+      "background": "#f0ce37",
+      "foreground": "#101828",
+      "reference": "2025-26 French Ligue 1 · ESPN squad example"
+    },
+    "benfica": {
+      "text": "AURSNES",
+      "number": "8",
+      "background": "#ab202d",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Portuguese Primeira Liga · ESPN squad example"
+    },
+    "porto": {
+      "text": "SAMU",
+      "number": "9",
+      "background": "#174597",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Portuguese Primeira Liga · ESPN squad example"
+    },
+    "sporting cp": {
+      "text": "P. GONÇALVES",
+      "number": "8",
+      "background": "#126a42",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Portuguese Primeira Liga · ESPN squad example"
+    },
+    "braga": {
+      "text": "MOUTINHO",
+      "number": "8",
+      "background": "#a82030",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Portuguese Primeira Liga · ESPN squad example"
+    },
+    "ajax": {
+      "text": "DOLBERG",
+      "number": "9",
+      "background": "#af1d33",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Dutch Eredivisie · ESPN squad example"
+    },
+    "psv eindhoven": {
+      "text": "PEPI",
+      "number": "9",
+      "background": "#af1d33",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Dutch Eredivisie · ESPN squad example"
+    },
+    "feyenoord": {
+      "text": "UEDA",
+      "number": "9",
+      "background": "#b61e30",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Dutch Eredivisie · ESPN squad example"
+    },
+    "al nassr": {
+      "text": "RONALDO",
+      "number": "7",
+      "background": "#f4d847",
+      "foreground": "#1b355b",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "al hilal": {
+      "text": "R. NEVES",
+      "number": "8",
+      "background": "#1646a1",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "al ittihad": {
+      "text": "FABINHO",
+      "number": "8",
+      "background": "#f1ce38",
+      "foreground": "#101828",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "al ahli": {
+      "text": "MAHREZ",
+      "number": "7",
+      "background": "#126844",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "al shabab": {
+      "text": "CARRASCO",
+      "number": "10",
+      "background": "#eeeae5",
+      "foreground": "#101828",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "al ettifaq": {
+      "text": "WIJNALDUM",
+      "number": "8",
+      "background": "#126a42",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "inter miami": {
+      "text": "MESSI",
+      "number": "10",
+      "background": "#f1b5cd",
+      "foreground": "#222335",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "la galaxy": {
+      "text": "RIQUI PUIG",
+      "number": "10",
+      "background": "#f5f3e8",
+      "foreground": "#101828",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "lafc": {
+      "text": "SON",
+      "number": "7",
+      "background": "#1d242c",
+      "foreground": "#d8b46a",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "seattle sounders": {
+      "text": "ROLDAN",
+      "number": "7",
+      "background": "#317136",
+      "foreground": "#ffffff",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "atlanta united": {
+      "text": "ALMIRÓN",
+      "number": "10",
+      "background": "#8a2334",
+      "foreground": "#ffffff",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "new york city fc": {
+      "text": "MORALEZ",
+      "number": "10",
+      "background": "#abd1ec",
+      "foreground": "#101828",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "toronto fc": {
+      "text": "MIHAILOVIC",
+      "number": "10",
+      "background": "#b42232",
+      "foreground": "#ffffff",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "vancouver whitecaps": {
+      "text": "MÜLLER",
+      "number": "13",
+      "background": "#193762",
+      "foreground": "#ffffff",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "cf montreal": {
+      "text": "OWUSU",
+      "number": "9",
+      "background": "#214a87",
+      "foreground": "#ffffff",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "galatasaray": {
+      "text": "ICARDI",
+      "number": "9",
+      "background": "#a7202e",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Turkish Super Lig · ESPN squad example"
+    },
+    "fenerbahce": {
+      "text": "FRED",
+      "number": "7",
+      "background": "#f5d73e",
+      "foreground": "#101828",
+      "reference": "2025-26 Turkish Super Lig · ESPN squad example"
+    },
+    "besiktas": {
+      "text": "KÖKÇÜ",
+      "number": "10",
+      "background": "#25262b",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Turkish Super Lig · ESPN squad example"
+    },
+    "trabzonspor": {
+      "text": "VISCA",
+      "number": "7",
+      "background": "#7f2848",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Turkish Super Lig · ESPN squad example"
+    },
+    "boca juniors": {
+      "text": "CAVANI",
+      "number": "10",
+      "background": "#153b83",
+      "foreground": "#ffdb63",
+      "reference": "2024 Argentine Liga Profesional de Fútbol · ESPN squad example"
+    },
+    "river plate": {
+      "text": "ARMANI",
+      "number": "1",
+      "background": "#f7f6f2",
+      "foreground": "#b82034",
+      "reference": "2024 Argentine Liga Profesional de Fútbol · ESPN squad example"
+    },
+    "racing club": {
+      "text": "MARTÍNEZ",
+      "number": "9",
+      "background": "#b4d9ef",
+      "foreground": "#101828",
+      "reference": "2024 Argentine Liga Profesional de Fútbol · ESPN squad example"
+    },
+    "independiente": {
+      "text": "ÁVALOS",
+      "number": "9",
+      "background": "#b52030",
+      "foreground": "#ffffff",
+      "reference": "2024 Argentine Liga Profesional de Fútbol · ESPN squad example"
+    },
+    "flamengo": {
+      "text": "DE ARRASCAETA",
+      "number": "10",
+      "background": "#a52629",
+      "foreground": "#ffffff",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "santos": {
+      "text": "NEYMAR",
+      "number": "10",
+      "background": "#f4f3ef",
+      "foreground": "#101828",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "palmeiras": {
+      "text": "F. ANDERSON",
+      "number": "7",
+      "background": "#145c3f",
+      "foreground": "#ffffff",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "corinthians": {
+      "text": "MEMPHIS",
+      "number": "10",
+      "background": "#22242c",
+      "foreground": "#ffffff",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "sao paulo": {
+      "text": "LUCAS",
+      "number": "7",
+      "background": "#b32233",
+      "foreground": "#ffffff",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "vasco da gama": {
+      "text": "COUTINHO",
+      "number": "10",
+      "background": "#20232d",
+      "foreground": "#ffffff",
+      "reference": "2025 Futebol Brasileiro · ESPN squad example"
+    },
+    "club america": {
+      "text": "HENRY",
+      "number": "9",
+      "background": "#f4d83f",
+      "foreground": "#101828",
+      "reference": "2025-26 Liga BBVA MX · ESPN squad example"
+    },
+    "guadalajara (chivas)": {
+      "text": "PULIDO",
+      "number": "9",
+      "background": "#b92033",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Liga BBVA MX · ESPN squad example"
+    },
+    "tigres uanl": {
+      "text": "GIGNAC",
+      "number": "10",
+      "background": "#f2c42e",
+      "foreground": "#101828",
+      "reference": "2025-26 Liga BBVA MX · ESPN squad example"
+    },
+    "cruz azul": {
+      "text": "IBÁÑEZ",
+      "number": "7",
+      "background": "#164391",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Liga BBVA MX · ESPN squad example"
+    },
+    "monterrey": {
+      "text": "CANALES",
+      "number": "10",
+      "background": "#172d51",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Liga BBVA MX · ESPN squad example"
+    },
+    "celtic": {
+      "text": "MCGREGOR",
+      "number": "42",
+      "background": "#126c43",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Scottish Premiership · ESPN squad example"
+    },
+    "rangers": {
+      "text": "TAVERNIER",
+      "number": "2",
+      "background": "#164391",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Scottish Premiership · ESPN squad example"
+    }
+  },
+  "countries": {
+    "afghanistan": {
+      "text": "SKANDARI",
+      "number": "10",
+      "background": "#000000",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "albania": {
+      "text": "BAJRAMI",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "algeria": {
+      "text": "MAHREZ",
+      "number": "7",
+      "background": "#4f9a44",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "angola": {
+      "text": "DALA",
+      "number": "10",
+      "background": "#be0027",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "argentina": {
+      "text": "MESSI",
+      "number": "10",
+      "background": "#b9ddf3",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "armenia": {
+      "text": "SHAGHOYAN",
+      "number": "10",
+      "background": "#de2400",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "australia": {
+      "text": "LECKIE",
+      "number": "7",
+      "background": "#ffcd00",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "austria": {
+      "text": "GRILLITSCH",
+      "number": "10",
+      "background": "#d72b2c",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "azerbaijan": {
+      "text": "EMRELI",
+      "number": "10",
+      "background": "#2d4ab0",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "bahrain": {
+      "text": "AL-ASWAD",
+      "number": "10",
+      "background": "#d50032",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "belgium": {
+      "text": "BRUYNE",
+      "number": "7",
+      "background": "#a81c2c",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "bolivia": {
+      "text": "VACA",
+      "number": "10",
+      "background": "#00843d",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "botswana": {
+      "text": "SESINYI",
+      "number": "10",
+      "background": "#0099ff",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "brazil": {
+      "text": "NEYMAR",
+      "number": "10",
+      "background": "#f5d93c",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "burkina faso": {
+      "text": "BANGRÉ",
+      "number": "11",
+      "background": "#008000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "cameroon": {
+      "text": "N'JIE",
+      "number": "7",
+      "background": "#197b63",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "canada": {
+      "text": "DAVIES",
+      "number": "19",
+      "background": "#000000",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "cape verde": {
+      "text": "STOPIRA",
+      "number": "2",
+      "background": "#000080",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "chile": {
+      "text": "SÁNCHEZ",
+      "number": "10",
+      "background": "#d3362a",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "china": {
+      "text": "LEI",
+      "number": "7",
+      "background": "#dd342c",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "colombia": {
+      "text": "JAMES",
+      "number": "10",
+      "background": "#f2d83c",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "dr congo": {
+      "text": "BAKAMBU",
+      "number": "17",
+      "background": "#418fde",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "croatia": {
+      "text": "MODRIC",
+      "number": "10",
+      "background": "#ad1f33",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "czechia": {
+      "text": "SCHICK",
+      "number": "10",
+      "background": "#d7141a",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "denmark": {
+      "text": "ERIKSEN",
+      "number": "10",
+      "background": "#d02a3e",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "ecuador": {
+      "text": "VALENCIA",
+      "number": "13",
+      "background": "#ffdd00",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "egypt": {
+      "text": "SALAH",
+      "number": "10",
+      "background": "#b42030",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "england": {
+      "text": "KANE",
+      "number": "9",
+      "background": "#f1f1ed",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "equatorial guinea": {
+      "text": "OBAMA",
+      "number": "9",
+      "background": "#d50032",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "france": {
+      "text": "MBAPPÉ",
+      "number": "10",
+      "background": "#172d51",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "gambia": {
+      "text": "SILLAH",
+      "number": "7",
+      "background": "#c8102e",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "georgia": {
+      "text": "KVARATSKHELIA",
+      "number": "7",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "germany": {
+      "text": "MÜLLER",
+      "number": "13",
+      "background": "#f1f0e9",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "ghana": {
+      "text": "AYEW",
+      "number": "10",
+      "background": "#f7d742",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "guinea": {
+      "text": "KEÏTA",
+      "number": "8",
+      "background": "#d20300",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "haiti": {
+      "text": "DEEDSON",
+      "number": "10",
+      "background": "#0033a0",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "hong kong sar china": {
+      "text": "WONG",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "hungary": {
+      "text": "SZOBOSZLAI",
+      "number": "10",
+      "background": "#ce2029",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "india": {
+      "text": "CHHETRI",
+      "number": "11",
+      "background": "#1e8943",
+      "foreground": "#000000",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "indonesia": {
+      "text": "FERDINAN",
+      "number": "7",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "iran": {
+      "text": "TAREMI",
+      "number": "9",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "iraq": {
+      "text": "HUSSEIN",
+      "number": "18",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "italy": {
+      "text": "DONNARUMMA",
+      "number": "1",
+      "background": "#174598",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "cote divoire": {
+      "text": "ZAHA",
+      "number": "10",
+      "background": "#ff8200",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "jamaica": {
+      "text": "ANTONIO",
+      "number": "9",
+      "background": "#348b42",
+      "foreground": "#000000",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "japan": {
+      "text": "KUBO",
+      "number": "11",
+      "background": "#183f81",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "jordan": {
+      "text": "HAMDOUNI",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "kenya": {
+      "text": "KIBET",
+      "number": "11",
+      "background": "#bb0000",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "kosovo": {
+      "text": "KRASNIQI",
+      "number": "10",
+      "background": "#0000cd",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "kuwait": {
+      "text": "AL-OTAIBI",
+      "number": "10",
+      "background": "#000000",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "lebanon": {
+      "text": "HAIDAR",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "madagascar": {
+      "text": "RAZAFIMARO",
+      "number": "9",
+      "background": "#f9423a",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "malaysia": {
+      "text": "ENDRICK",
+      "number": "10",
+      "background": "#ffd933",
+      "foreground": "#101828",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "mali": {
+      "text": "DOUMBIA",
+      "number": "7",
+      "background": "#14b53a",
+      "foreground": "#101828",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "mauritania": {
+      "text": "BA",
+      "number": "7",
+      "background": "#00843d",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "mexico": {
+      "text": "LOZANO",
+      "number": "22",
+      "background": "#12633f",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "morocco": {
+      "text": "HAKIMI",
+      "number": "2",
+      "background": "#a61c32",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "mozambique": {
+      "text": "CATAMO",
+      "number": "10",
+      "background": "#d20300",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "namibia": {
+      "text": "IIMBONDI",
+      "number": "11",
+      "background": "#d20300",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "netherlands": {
+      "text": "VAN DIJK",
+      "number": "4",
+      "background": "#f69232",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "nigeria": {
+      "text": "OSIMHEN",
+      "number": "9",
+      "background": "#136845",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "oman": {
+      "text": "AL-YAHMADI",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "palestine": {
+      "text": "WARDA",
+      "number": "10",
+      "background": "#ce1126",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "panama": {
+      "text": "DÍAZ",
+      "number": "10",
+      "background": "#d21034",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "paraguay": {
+      "text": "ALMIRÓN",
+      "number": "10",
+      "background": "#ea2300",
+      "foreground": "#000000",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "peru": {
+      "text": "GUERRERO",
+      "number": "9",
+      "background": "#cb292e",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "poland": {
+      "text": "LEWANDOWSKI",
+      "number": "9",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "portugal": {
+      "text": "RONALDO",
+      "number": "7",
+      "background": "#a61c32",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "qatar": {
+      "text": "AFIF",
+      "number": "11",
+      "background": "#691a40",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "romania": {
+      "text": "HAGI",
+      "number": "10",
+      "background": "#fcd116",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "saudi arabia": {
+      "text": "AL-DAWSARI",
+      "number": "10",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "scotland": {
+      "text": "ROBERTSON",
+      "number": "3",
+      "background": "#1a2d69",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "senegal": {
+      "text": "MOUSSA",
+      "number": "10",
+      "background": "#167247",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "serbia": {
+      "text": "MITROVIC",
+      "number": "9",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "slovakia": {
+      "text": "TUPTA",
+      "number": "10",
+      "background": "#0c2fff",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "slovenia": {
+      "text": "ELSNIK",
+      "number": "10",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "south africa": {
+      "text": "MOFOKENG",
+      "number": "10",
+      "background": "#ffb81c",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "south korea": {
+      "text": "SON",
+      "number": "7",
+      "background": "#bc2134",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "spain": {
+      "text": "MORATA",
+      "number": "7",
+      "background": "#bd2132",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "switzerland": {
+      "text": "XHAKA",
+      "number": "10",
+      "background": "#ff0000",
+      "foreground": "#000000",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "syria": {
+      "text": "MAWAS",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "tajikistan": {
+      "text": "DZHALILOV",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "tanzania": {
+      "text": "SAMATTA",
+      "number": "10",
+      "background": "#0033a0",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "thailand": {
+      "text": "DAVIS",
+      "number": "10",
+      "background": "#273476",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "tunisia": {
+      "text": "KHAZRI",
+      "number": "10",
+      "background": "#d20300",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "turkmenistan": {
+      "text": "ATAYEW",
+      "number": "8",
+      "background": "#009f4d",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "turkiye": {
+      "text": "ÇALHANOGLU",
+      "number": "10",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "uganda": {
+      "text": "MUTYABA",
+      "number": "10",
+      "background": "#fcdc04",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "ukraine": {
+      "text": "ZINCHENKO",
+      "number": "17",
+      "background": "#fede00",
+      "foreground": "#101828",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "united arab emirates": {
+      "text": "LIMA",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "united states": {
+      "text": "PULISIC",
+      "number": "10",
+      "background": "#213065",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "uruguay": {
+      "text": "SUÁREZ",
+      "number": "9",
+      "background": "#baddf3",
+      "foreground": "#101828",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "uzbekistan": {
+      "text": "MASHARIPOV",
+      "number": "10",
+      "background": "#ffffff",
+      "foreground": "#101828",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "venezuela": {
+      "text": "RONDÓN",
+      "number": "23",
+      "background": "#d02a36",
+      "foreground": "#ffffff",
+      "reference": "2024 international roster · ESPN squad example"
+    },
+    "vietnam": {
+      "text": "HAI",
+      "number": "10",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2023 international roster · ESPN squad example"
+    },
+    "wales": {
+      "text": "BALE",
+      "number": "11",
+      "background": "#e70000",
+      "foreground": "#ffffff",
+      "reference": "2022 World Cup · ESPN squad example"
+    },
+    "zambia": {
+      "text": "SAKALA",
+      "number": "10",
+      "background": "#00843d",
+      "foreground": "#ffffff",
+      "reference": "2025 international roster · ESPN squad example"
+    },
+    "zimbabwe": {
+      "text": "RINOMHOTA",
+      "number": "10",
+      "background": "#ffff00",
+      "foreground": "#101828",
+      "reference": "2025 international roster · ESPN squad example"
+    }
+  },
+  "leagues": {
+    "premier-league": {
+      "text": "SAKA",
+      "number": "7",
+      "background": "#9e1121",
+      "foreground": "#ffffff",
+      "reference": "2025-26 English Premier League · ESPN squad example"
+    },
+    "laliga": {
+      "text": "BELLINGHAM",
+      "number": "5",
+      "background": "#f1f0e9",
+      "foreground": "#19263b",
+      "reference": "2025-26 Spanish LALIGA · ESPN squad example"
+    },
+    "serie-a": {
+      "text": "LAUTARO",
+      "number": "10",
+      "background": "#18478b",
+      "foreground": "#ffffff",
+      "reference": "2025-26 Italian Serie A · ESPN squad example"
+    },
+    "bundesliga": {
+      "text": "KANE",
+      "number": "9",
+      "background": "#b82033",
+      "foreground": "#ffffff",
+      "reference": "2025-26 German Bundesliga · ESPN squad example"
+    },
+    "saudi-pro-league": {
+      "text": "RONALDO",
+      "number": "7",
+      "background": "#f4d847",
+      "foreground": "#1b355b",
+      "reference": "2025-26 Saudi Pro League · ESPN squad example"
+    },
+    "mls": {
+      "text": "MESSI",
+      "number": "10",
+      "background": "#f1b5cd",
+      "foreground": "#222335",
+      "reference": "2025 MLS · ESPN squad example"
+    },
+    "world-cup": {
+      "text": "WORLD CUP",
+      "number": "10",
+      "background": "#152742",
+      "foreground": "#f6d889",
+      "reference": "Tournament-wide typography example"
+    }
+  }
+}

@@ -1,0 +1,682 @@
+[
+  {
+    "region": "England",
+    "name": "Arsenal",
+    "id": 359,
+    "color": "#9e1121",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/359.png"
+  },
+  {
+    "region": "England",
+    "name": "Chelsea",
+    "id": 363,
+    "color": "#124397",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/363.png"
+  },
+  {
+    "region": "England",
+    "name": "Manchester United",
+    "id": 360,
+    "color": "#a91721",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/360.png"
+  },
+  {
+    "region": "England",
+    "name": "Liverpool",
+    "id": 364,
+    "color": "#b51b2b",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/364.png"
+  },
+  {
+    "region": "England",
+    "name": "Tottenham Hotspur",
+    "id": 367,
+    "color": "#e9edf6",
+    "ink": "#132341",
+    "crest": "/images/clubs/367.png"
+  },
+  {
+    "region": "England",
+    "name": "Manchester City",
+    "id": 382,
+    "color": "#b9d9f0",
+    "ink": "#112846",
+    "crest": "/images/clubs/382.png"
+  },
+  {
+    "region": "England",
+    "name": "Newcastle United",
+    "id": 361,
+    "color": "#142033",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/361.png"
+  },
+  {
+    "region": "England",
+    "name": "Aston Villa",
+    "id": 362,
+    "color": "#761b42",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/362.png"
+  },
+  {
+    "region": "England",
+    "name": "Everton",
+    "id": 368,
+    "color": "#124397",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/368.png"
+  },
+  {
+    "region": "England",
+    "name": "Leeds United",
+    "id": 357,
+    "color": "#f7f7f0",
+    "ink": "#101828",
+    "crest": "/images/clubs/357.png"
+  },
+  {
+    "region": "England",
+    "name": "Nottingham Forest",
+    "id": 393,
+    "color": "#b6202e",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/393.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Barcelona",
+    "id": 83,
+    "color": "#142f69",
+    "ink": "#ffdb63",
+    "crest": "/images/clubs/83.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Real Madrid",
+    "id": 86,
+    "color": "#f1f0e9",
+    "ink": "#19263b",
+    "crest": "/images/clubs/86.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Atlético Madrid",
+    "id": 1068,
+    "color": "#b91d35",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/1068.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Sevilla",
+    "id": 243,
+    "color": "#b82032",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/243.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Valencia",
+    "id": 94,
+    "color": "#f5f2ea",
+    "ink": "#101828",
+    "crest": "/images/clubs/94.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Athletic Club",
+    "id": 93,
+    "color": "#a81c30",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/93.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Real Betis",
+    "id": 244,
+    "color": "#087345",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/244.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Villarreal",
+    "id": 102,
+    "color": "#f5df44",
+    "ink": "#101828",
+    "crest": "/images/clubs/102.png"
+  },
+  {
+    "region": "Spain",
+    "name": "Real Sociedad",
+    "id": 89,
+    "color": "#21569c",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/89.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Bayern München",
+    "id": 132,
+    "color": "#b82033",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/132.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Borussia Dortmund",
+    "id": 124,
+    "color": "#f9dd26",
+    "ink": "#172033",
+    "crest": "/images/clubs/124.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Bayer Leverkusen",
+    "id": 131,
+    "color": "#a51f27",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/131.png"
+  },
+  {
+    "region": "Germany",
+    "name": "RB Leipzig",
+    "id": 11420,
+    "color": "#f3f3ed",
+    "ink": "#101828",
+    "crest": "/images/clubs/11420.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Schalke 04",
+    "id": 133,
+    "color": "#124397",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/133.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Eintracht Frankfurt",
+    "id": 125,
+    "color": "#a71930",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/125.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Borussia Mönchengladbach",
+    "id": 268,
+    "color": "#1c2828",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/268.png"
+  },
+  {
+    "region": "Germany",
+    "name": "Werder Bremen",
+    "id": 137,
+    "color": "#126448",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/137.png"
+  },
+  {
+    "region": "Italy",
+    "name": "AC Milan",
+    "id": 103,
+    "color": "#971f30",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/103.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Inter Milan",
+    "id": 110,
+    "color": "#18478b",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/110.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Juventus",
+    "id": 111,
+    "color": "#172033",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/111.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Napoli",
+    "id": 114,
+    "color": "#146ca5",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/114.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Roma",
+    "id": 104,
+    "color": "#78283d",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/104.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Lazio",
+    "id": 112,
+    "color": "#b4d5ed",
+    "ink": "#101828",
+    "crest": "/images/clubs/112.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Fiorentina",
+    "id": 109,
+    "color": "#52237d",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/109.png"
+  },
+  {
+    "region": "Italy",
+    "name": "Atalanta",
+    "id": 105,
+    "color": "#184a87",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/105.png"
+  },
+  {
+    "region": "France",
+    "name": "Paris Saint-Germain",
+    "id": 160,
+    "color": "#1e365a",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/160.png"
+  },
+  {
+    "region": "France",
+    "name": "Marseille",
+    "id": 176,
+    "color": "#9ed9f3",
+    "ink": "#101828",
+    "crest": "/images/clubs/176.png"
+  },
+  {
+    "region": "France",
+    "name": "Lyon",
+    "id": 167,
+    "color": "#f2f2ed",
+    "ink": "#101828",
+    "crest": "/images/clubs/167.png"
+  },
+  {
+    "region": "France",
+    "name": "Monaco",
+    "id": 174,
+    "color": "#b52036",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/174.png"
+  },
+  {
+    "region": "France",
+    "name": "Lille",
+    "id": 166,
+    "color": "#af2635",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/166.png"
+  },
+  {
+    "region": "France",
+    "name": "Lens",
+    "id": 175,
+    "color": "#f0ce37",
+    "ink": "#101828",
+    "crest": "/images/clubs/175.png"
+  },
+  {
+    "region": "Portugal",
+    "name": "Benfica",
+    "id": 1929,
+    "color": "#ab202d",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/1929.png"
+  },
+  {
+    "region": "Portugal",
+    "name": "Porto",
+    "id": 437,
+    "color": "#174597",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/437.png"
+  },
+  {
+    "region": "Portugal",
+    "name": "Sporting CP",
+    "id": 2250,
+    "color": "#126a42",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/2250.png"
+  },
+  {
+    "region": "Portugal",
+    "name": "Braga",
+    "id": 2994,
+    "color": "#a82030",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/2994.png"
+  },
+  {
+    "region": "Netherlands",
+    "name": "Ajax",
+    "id": 139,
+    "color": "#af1d33",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/139.png"
+  },
+  {
+    "region": "Netherlands",
+    "name": "PSV Eindhoven",
+    "id": 148,
+    "color": "#af1d33",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/148.png"
+  },
+  {
+    "region": "Netherlands",
+    "name": "Feyenoord",
+    "id": 142,
+    "color": "#b61e30",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/142.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Nassr",
+    "id": 817,
+    "color": "#f4d847",
+    "ink": "#1b355b",
+    "crest": "/images/clubs/817.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Hilal",
+    "id": 929,
+    "color": "#1646a1",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/929.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Ittihad",
+    "id": 2276,
+    "color": "#f1ce38",
+    "ink": "#101828",
+    "crest": "/images/clubs/2276.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Ahli",
+    "id": 8346,
+    "color": "#126844",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/8346.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Shabab",
+    "id": 793,
+    "color": "#eeeae5",
+    "ink": "#101828",
+    "crest": "/images/clubs/793.png"
+  },
+  {
+    "region": "Saudi Arabia",
+    "name": "Al Ettifaq",
+    "id": 8363,
+    "color": "#126a42",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/8363.png"
+  },
+  {
+    "region": "United States",
+    "name": "Inter Miami",
+    "id": 20232,
+    "color": "#f1b5cd",
+    "ink": "#222335",
+    "crest": "/images/clubs/20232.png"
+  },
+  {
+    "region": "United States",
+    "name": "LA Galaxy",
+    "id": 187,
+    "color": "#f5f3e8",
+    "ink": "#101828",
+    "crest": "/images/clubs/187.png"
+  },
+  {
+    "region": "United States",
+    "name": "LAFC",
+    "id": 18966,
+    "color": "#1d242c",
+    "ink": "#d8b46a",
+    "crest": "/images/clubs/18966.png"
+  },
+  {
+    "region": "United States",
+    "name": "Seattle Sounders",
+    "id": 9726,
+    "color": "#317136",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/9726.png"
+  },
+  {
+    "region": "United States",
+    "name": "Atlanta United",
+    "id": 18418,
+    "color": "#8a2334",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/18418.png"
+  },
+  {
+    "region": "United States",
+    "name": "New York City FC",
+    "id": 17606,
+    "color": "#abd1ec",
+    "ink": "#101828",
+    "crest": "/images/clubs/17606.png"
+  },
+  {
+    "region": "Canada",
+    "name": "Toronto FC",
+    "id": 7318,
+    "color": "#b42232",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/7318.png"
+  },
+  {
+    "region": "Canada",
+    "name": "Vancouver Whitecaps",
+    "id": 9727,
+    "color": "#193762",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/9727.png"
+  },
+  {
+    "region": "Canada",
+    "name": "CF Montréal",
+    "id": 9720,
+    "color": "#214a87",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/9720.png"
+  },
+  {
+    "region": "Türkiye",
+    "name": "Galatasaray",
+    "id": 432,
+    "color": "#a7202e",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/432.png"
+  },
+  {
+    "region": "Türkiye",
+    "name": "Fenerbahçe",
+    "id": 436,
+    "color": "#f5d73e",
+    "ink": "#101828",
+    "crest": "/images/clubs/436.png"
+  },
+  {
+    "region": "Türkiye",
+    "name": "Beşiktaş",
+    "id": 1895,
+    "color": "#25262b",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/1895.png"
+  },
+  {
+    "region": "Türkiye",
+    "name": "Trabzonspor",
+    "id": 997,
+    "color": "#7f2848",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/997.png"
+  },
+  {
+    "region": "Argentina",
+    "name": "Boca Juniors",
+    "id": 5,
+    "color": "#153b83",
+    "ink": "#ffdb63",
+    "crest": "/images/clubs/5.png"
+  },
+  {
+    "region": "Argentina",
+    "name": "River Plate",
+    "id": 16,
+    "color": "#f7f6f2",
+    "ink": "#b82034",
+    "crest": "/images/clubs/16.png"
+  },
+  {
+    "region": "Argentina",
+    "name": "Racing Club",
+    "id": 15,
+    "color": "#b4d9ef",
+    "ink": "#101828",
+    "crest": "/images/clubs/15.png"
+  },
+  {
+    "region": "Argentina",
+    "name": "Independiente",
+    "id": 11,
+    "color": "#b52030",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/11.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "Flamengo",
+    "id": 819,
+    "color": "#a52629",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/819.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "Santos",
+    "id": 2674,
+    "color": "#f4f3ef",
+    "ink": "#101828",
+    "crest": "/images/clubs/2674.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "Palmeiras",
+    "id": 2029,
+    "color": "#145c3f",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/2029.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "Corinthians",
+    "id": 874,
+    "color": "#22242c",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/874.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "São Paulo",
+    "id": 2026,
+    "color": "#b32233",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/2026.png"
+  },
+  {
+    "region": "Brazil",
+    "name": "Vasco da Gama",
+    "id": 3454,
+    "color": "#20232d",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/3454.png"
+  },
+  {
+    "region": "Mexico",
+    "name": "Club América",
+    "id": 227,
+    "color": "#f4d83f",
+    "ink": "#101828",
+    "crest": "/images/clubs/227.png"
+  },
+  {
+    "region": "Mexico",
+    "name": "Guadalajara (Chivas)",
+    "id": 219,
+    "color": "#b92033",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/219.png"
+  },
+  {
+    "region": "Mexico",
+    "name": "Tigres UANL",
+    "id": 232,
+    "color": "#f2c42e",
+    "ink": "#101828",
+    "crest": "/images/clubs/232.png"
+  },
+  {
+    "region": "Mexico",
+    "name": "Cruz Azul",
+    "id": 218,
+    "color": "#164391",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/218.png"
+  },
+  {
+    "region": "Mexico",
+    "name": "Monterrey",
+    "id": 220,
+    "color": "#172d51",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/220.png"
+  },
+  {
+    "region": "Scotland",
+    "name": "Celtic",
+    "id": 256,
+    "color": "#126c43",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/256.png"
+  },
+  {
+    "region": "Scotland",
+    "name": "Rangers",
+    "id": 257,
+    "color": "#164391",
+    "ink": "#ffffff",
+    "crest": "/images/clubs/257.png"
+  }
+]

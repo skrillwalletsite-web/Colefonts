@@ -1,63 +1,43 @@
-# ColeFonts — V2.1 leagues, countries and collection visibility
+# ColeFonts V4 — red & white, Arsenal 26/27, protected font specimens
 
-This is the updated source of your existing Vite + React + TypeScript + Supabase project, not a new unrelated site.
+This is a complete source update for the existing ColeFonts Vite + React + Supabase site. It is not a new project. Keep the current GitHub repository, Vercel project, environment variables and Supabase database.
 
-## 1. Supabase (required before deploying)
+## Install in this order
 
-1. Use the existing ColeFonts Supabase project (do not create a second database).
-2. Back up the database and storage first. Open **SQL Editor → New query**.
-3. Paste and run the entire contents of `SUPABASE_SETUP.sql` as one query. It creates the new catalogue and buckets, preserves existing jersey records, and removes the old anonymous upload/update/delete permissions. It is safe to re-run on this project's original schema. If you already completed the V2 setup, run only `supabase/migrations/20261228000200_collection_visibility.sql` (provided separately as the V2.1 upgrade). Otherwise run the entire full setup. Both preserve existing database records and visibility choices. The V2.1 migration widens allowed league and season values and adds the collection visibility rules.
-4. Open **Authentication → Users**. Create your own email/password admin user if it does not exist, and make sure its email is confirmed. Never enable public admin registration.
-5. Copy that user's UUID from Authentication. In SQL Editor, run this after replacing the example with your actual UUID:
+1. Back up the existing Supabase database and storage. In the same ColeFonts Supabase project, open **SQL Editor → New query**, paste the entire `COLEFONTS_V4_SETUP.sql` and click **Run**. This file includes the World Cup, club-directory and preview-default migrations for earlier V2.1 installs, as well as V4. It is safe to rerun on the existing V2.1+ database. No records, original fonts, prices, admin accounts or visibility switches are deleted.
+2. Extract the update ZIP. In GitHub Desktop, select your existing **Colefonts** repository and choose **Repository → Show in Explorer**. Copy all extracted files and folders into that repository root (not an extra nested folder), replacing matching files. Do not delete the existing `.git` folder, local environment files, or other unrelated content.
+3. Commit the changes (e.g. “ColeFonts V4 protected previews”), click **Push origin**, and wait for the existing Vercel deployment to show Ready. No new Vercel environment variables are required.
+4. Visit your site followed by `/#admin`, sign in with your current admin account, and open **Font catalogue**. If existing fonts need protection, click **Generate all protected previews**. Wait for the process to finish and review any errors. This generates images from the stored original fonts; there is no need to upload them again. You may also edit an individual font, click **Generate from stored font**, and save.
+5. In a signed-out/private browser window, verify the homepage, search, catalogue, mobile carousel, collection visibility and an uploaded font's detail page. An old preview is deliberately hidden until the V4 protected image exists.
 
-   ```sql
-   INSERT INTO public.colefonts_admins (user_id)
-   VALUES ('YOUR-AUTH-USER-UUID'::uuid)
-   ON CONFLICT (user_id) DO NOTHING;
-   ```
+The existing site may briefly show unavailable old covers between running the SQL and deploying the new code. This is intentional so unwatermarked artwork is not kept public.
 
-   Do not put your password, secret API key or service-role key into a source file. Only accounts explicitly listed in colefonts_admins may manage fonts and jersey photos.
+**For a brand-new, empty Supabase project only:** use `SUPABASE_SETUP.sql` instead, then create an authorized Auth user and add their UUID to `public.colefonts_admins` with the SQL Editor. Existing users should not create a new database or rerun the full base setup.
 
-## 2. GitHub and Vercel
+## Homepage and catalogue
 
-- Keep the existing repository. Extract this ZIP, copy all files and folders into the root of your repository (not an extra nested folder). Overwrite the existing files where prompted. Commit and push the update to a new branch first, then merge after reviewing the Vercel Preview.
-- Keep the existing Vercel project/environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Use your base project URL and public anon/publishable key. Never add a service-role/secret key to VITE_* variables.
-- The ZIP deliberately excludes `.env`, node_modules, dist, the Bolt project memory folder and Git metadata. If the old repository tracks .env, run `git rm --cached .env` and commit that removal (keep your local file private). Existing Vercel environment variables are not changed by this source update.
-- Vercel framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
-- For local development, copy .env.example to .env and fill in the two variables; run `npm ci`, then `npm run dev`.
-- The app uses hash navigation, so the admin route is your Vercel URL followed by `/#admin`. The previous deployment will not reflect the changes until the updated code is pushed and deployed.
+- Red/white color identity and existing sliding glass menu.
+- Arsenal 2026/27 home, away and third kit illustrations with COLE 27; home illustrates Premier League lettering, away and third illustrative European lettering. Desktop displays all three, mobile users can swipe or use the three selectors. The images are AI-generated interpretations based on kit references, not exact authenticated official namesets.
+- Automatic A–Z and 0–9 specimens: actual supported glyphs rendered from TTF, OTF, WOFF and WOFF2 files (maximum 10 MB). Missing characters are omitted instead of substituting another typeface. Two letter rows keep cards readable on mobile.
+- Repeated diagonal COLEFONTS lettering is baked directly into the 720×450 raster PNG; there is no customer-facing custom preview text input, font-face loading of uploaded fonts, or high-resolution character sheet. Optional legacy artwork is retained in the private admin archive. The built-in examples are clearly marked samples and use the existing openly licensed demonstration fonts, not uploaded commercial fonts.
+- All league, club, country and World Cup collections, year search, visibility controls, user/admin sign-in and upload functionality are preserved.
+- Under Admin → Collections, change the default background and lettering colors; under Font catalogue, override colors when creating or regenerating an individual image.
 
-## 3. Upload a font
+## Storage and protection
 
-1. Visit `/#admin` and sign in with the email/password you created in Supabase.
-2. In **Font catalogue**, select a category (Premier League, LaLiga, Serie A, Bundesliga, Saudi Pro League, MLS, Country Fonts or Club Fonts), then a club or national team and year/season.
-3. Enter the name, description and USD price (0 means free).
-4. Upload your font file (TTF / OTF / WOFF / WOFF2, maximum 10 MB). Add a preview image (JPG, PNG or WebP maximum 5 MB; required for published paid fonts).
-5. Save it as a draft or tick **Publish on storefront**. Published items appear in club and league collections and search, without editing the source code.
-6. Edit existing uploads or unpublish them from the same dashboard. The previous jersey-photo management tab remains available for the eight built-in samples.
-7. For a different era, select a year or season from the suggestions or type YYYY or YYYY/YY. Historic clubs are supported; the lists are browsing categories, not a verified current season roster. Choose the custom collection option to add names that are not listed.
+The V4 migration makes `font-covers` private (older, unwatermarked covers and images) and creates the private `font-previews-v4` bucket. Only registered release-version-4 raster images linked to published fonts in visible collections may be signed for anonymous/customer viewing. Approved collection crests can still be signed. The storefront refreshes signed preview URLs; they expire after ten minutes. Preview protection is a deterrent, not a guarantee against screenshots, tracing, cropping, or removal using image editing. Files downloaded or cached while old public URLs were active cannot be recalled. Legacy artwork is intentionally not displayed on the public font page.
 
-## 4. Manage clubs and countries
+The `font-files` bucket remains private. Original premium uploads cannot be read by anonymous or ordinary authenticated accounts; visible published free fonts may still be downloaded intentionally. Existing premium checkout is a demonstration only. No payment collection or automatic paid-font delivery is enabled by this design update. A payment provider with verified server-side purchase entitlement must be implemented before selling paid downloads.
 
-1. Visit `/#admin` and open **Clubs & countries**.
-2. Choose the category; search for a club or country by its name.
-3. Use the visible/hidden switch. Hidden collections disappear from public category directories, filters, search, product pages and new public file access. Your font records, original publish flags and files are retained; enable the category again to restore previously published items.
-4. Use **Show all / Hide all** (with confirmation) to change the selected category in bulk, or add a custom collection. Only authorized admins may make changes.
-5. Public browsers refresh catalogue visibility on navigation, window focus and periodically (30 seconds while visible). Previously issued free-file signed links can remain valid for up to two minutes; public cover image URLs and bundled sample font files are not private.
-6. The 254 Country Fonts entries include 249 ISO countries and territories, plus England, Scotland, Wales, Northern Ireland and Kosovo. This is a worldwide browsing list, not a list of FIFA membership. All are initially enabled and can be hidden.
+Only upload fonts and imagery you have permission to distribute. ColeFonts is not claiming affiliation with Arsenal, adidas or league organizations.
 
-## What is included
+## Development
+```
+npm ci
+npm run dev
+npm run build
+```
+Vercel framework: Vite; output directory: dist. Use the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` environment variables. Never put a service-role/secret key in a VITE variable. This archive does not contain .env, credentials, node_modules, dist, .git or Bolt metadata.
 
-- Original branded stadium hero artwork, dark navy header and bright, high-contrast catalogue.
-- Responsive layouts, dedicated Premier League (26 clubs), LaLiga (29 clubs), Serie A (28 clubs), Bundesliga (26 clubs), Saudi Pro League (23 clubs), MLS (30 clubs), and 254 Country Fonts collections, plus league-wide and custom collections.
-- Font search by name, league, club and year/season; league, club, season and price filters.
-- Supabase-backed product catalogue, draft/publish workflow, editing and unpublishing; actual font and image uploads.
-- Secure admin email/password sign-in and RLS. Private font-files bucket: published free files may be served by short-lived signed links; paid font files stay private.
-- Free uploaded font preview in the browser when the font file loads correctly. Premium previews use a cover image so the original file is not exposed.
-- Preserved local cart, existing jersey sample images, and built-in typefaces. The built-in entries are labelled samples, not official team font releases.
-
-## Launch limitations and checks
-
-- Payments and automatic licence delivery are **not implemented** in this version. The cart/checkout is a preview; no real orders or payments are taken. Newsletter and contact forms are still demonstrations. Only distribute fonts and images for which you hold the required permissions.
-- The SQL migration has not been applied to your live Supabase project. Verify on a preview environment before launch: sign in as authorized admin, upload a real test font, publish it, search by club and year, download the free font, then unpublish it. Check a non-admin account cannot access the dashboard or modify data; a paid source file must not be publicly downloadable.
-- Local production build and browser smoke checks passed using mocked Supabase responses. The SQL migration was executed in a local PostgreSQL-compatible PGlite instance with simulated Supabase roles and storage metadata. The live Supabase project has not been accessed or modified. See TESTS.md for details.
+## Verification
+Local checks included a production build, raster generation from all eight bundled fonts, a Chromium browser check using mocked Supabase endpoints, and PostgreSQL-compatible local RLS/migration replay tests. Production Supabase and Vercel were not accessed or changed. A live smoke test using your actual admin account and a test uploaded font is still necessary; do not assume the production configuration is correct until verified.

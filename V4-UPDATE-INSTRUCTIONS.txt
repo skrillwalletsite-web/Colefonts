@@ -1,0 +1,24 @@
+COLEFONTS V4 — INSTALLATION
+
+1. Use the SAME ColeFonts Supabase project. Back up your data.
+   SQL Editor > New query > paste COLEFONTS_V4_SETUP.sql > Run.
+   This is the only update SQL you need. It preserves current data.
+2. Extract this ZIP. In GitHub Desktop, choose the existing Colefonts
+   repository > Repository > Show in Explorer.
+   Copy all extracted files into that existing folder. Replace matching files.
+   Do not delete .git, your original repository or your environment variables.
+3. Commit to main (or review in a preview branch), then Push origin.
+   Wait for Vercel to show Ready.
+4. Open your website /#admin > Font catalogue.
+   Click "Generate all protected previews" if present.
+   This uses your stored fonts automatically, without needing new uploads.
+   Existing legacy images are private until upgraded. Your existing original
+   files, records, prices, publish flags and collection settings are preserved.
+5. Open the live site in a private browser tab and test a font and the carousel.
+
+IMPORTANT: no payment integration is included. Premium originals remain private;
+free published originals can be downloaded. Watermarking cannot prevent every
+screenshot or tracing attempt. The home/away/third jerseys are illustrative
+2026/27 renders; exact official font shapes require the real nameset files.
+
+See README.md for more details.

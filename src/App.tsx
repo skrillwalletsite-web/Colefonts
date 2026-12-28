@@ -33,40 +33,12 @@ import {
   type LeagueId,
 } from "./content";
 import { ClubCrest } from "./ClubCrest";
-import { publicUrl, loadJerseys, type JerseyRow } from "./Admin";
 import { CatalogueAdmin } from "./CatalogueAdmin";
-import { fontPreviewStyle, collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
+import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
 import "@fontsource-variable/dm-sans";
-import "@fontsource/anton";
-import "@fontsource-variable/oswald";
-import "@fontsource/bebas-neue";
-import "@fontsource/bungee";
-import "@fontsource/archivo-black";
-import "@fontsource/saira-condensed";
-import "@fontsource/rajdhani";
-import "@fontsource/chakra-petch";
 
 type Line = { fontId: number | string; licenseId: number; qty: number };
 type Add = (font: Font, licenseId: number, qty?: number) => void;
-type Uploads = Record<number, JerseyRow>;
-
-const applyUploads =
-  (uploads: Uploads) =>
-  (f: Font): Font => {
-    const row = typeof f.id === "number" ? uploads[f.id] : undefined;
-    if (!row) return f;
-    return {
-      ...f,
-      club:clubLabel(f),
-      jersey: {
-        ...f.jersey,
-        club: row.club,
-        season: row.season,
-        image: publicUrl(row.image_path),
-      },
-    };
-  };
-
 const Catalogue = createContext<Font[]>([]);
 const Collections = createContext<CollectionRow[]>([]);
 const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId)?.price || 0)*l.qty;
@@ -195,51 +167,13 @@ function Stepper({ qty, set }: { qty: number; set: (n: number) => void }) {
   );
 }
 
-function TypeTester({ f }: { f: Font }) {
-  const [text, setText] = useState(()=>fontPreviewStyle(f).text+" "+fontPreviewStyle(f).number);
-  const [size, setSize] = useState(44);
-  const tested=text.trim()||"TYPE HERE";
-  const supported=f.previewMetadata?.characters;
-  const display=supported?Array.from(tested).filter(c=>c===" "||supported.includes(c)).join(""):tested;
-  return (
-    <div className="tester">
-      <div className="tester-row">
-        <input
-          aria-label={"Type tester text for " + f.name}
-          value={text}
-          maxLength={40}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Type something…"
-        />
-        <label className="tester-size">
-          Size
-          <input
-            type="range"
-            min={20}
-            max={110}
-            value={size}
-            aria-label="Type tester size"
-            onChange={(e) => setSize(Number(e.target.value))}
-          />
-        </label>
-      </div>
-      <div
-        className="tester-stage"
-        style={{ fontFamily: f.stack, fontSize: size }}
-      >
-        {display||" "}
-      </div>
-      {display!==tested&&<p className="field-note">Characters outside the showcased character set have been omitted.</p>}
-    </div>
-  );
-}
-
 function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
-  const color=fontPreviewStyle(f);
-  return <div className={"typography-art"+(detail?" typography-detail":"")} style={!f.previewImage&&!f.sourcePath?{background:color.background,color:color.foreground}:undefined}>
-    {f.previewImage?<img className="type-preview-image" src={f.previewImage} alt={f.name+" — actual font specimen"} loading={detail?"eager":"lazy"}/>:
-      !f.sourcePath?<div className="type-sample" style={{fontFamily:f.stack}}><span style={{fontSize:`min(${Math.min(21,125/Math.max(1,Array.from(color.text).length))}cqi,${detail?65:41}px)`}}>{color.text}</span><strong>{color.number}</strong></div>:
-      <div className="type-preview-pending"><Layers3 size={38}/><span>Preview pending</span></div>}
+  const src=f.sourcePath?f.previewImage:"/images/specimens/sample-"+f.id+".png";
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[src]);
+  return <div className={"typography-art"+(detail?" typography-detail":"")}>
+    {src&&!failed?<img className="type-preview-image" src={src} alt={f.name+" — watermarked alphabet A–Z and numbers 0–9"} loading={detail?"eager":"lazy"} draggable={false} onError={()=>setFailed(true)}/>:
+      <div className="type-preview-pending"><Layers3 size={38}/><span>Protected preview coming soon</span></div>}
     {!detail&&<span className="type-price-tag">{f.sourcePath?(f.free?"Free":"Premium"):"Sample"}</span>}
   </div>;
 }
@@ -255,30 +189,10 @@ function FontCard({f}: {f: Font; add?: Add}) {
     </a>
   </article>;
 }
-function usePreviewFont(f: Font) {
-  const [stack,setStack] = useState(f.stack);
-  const [previewStatus,setPreviewStatus]=useState<"ready"|"loading"|"unavailable">(!f.sourcePath?"ready":f.free?"loading":"unavailable");
-  useEffect(()=>{
-    setStack(f.stack);
-    setPreviewStatus(!f.sourcePath?"ready":f.free?"loading":"unavailable");
-    if(!f.sourcePath || !f.free) return;
-    let active=true; let face:FontFace|undefined;
-    void (async()=>{try {
-      const url=await getFreeFile(f);
-      face=new FontFace("ColeUploaded"+String(f.id).replaceAll("-",""), "url("+JSON.stringify(url)+")");
-      await face.load();
-      if(active) {document.fonts.add(face);setStack(face.family);setPreviewStatus("ready");}
-    }catch{if(active)setPreviewStatus("unavailable");}})();
-    return ()=>{active=false;if(face)document.fonts.delete(face);};
-  },[f.id,f.sourcePath,f.free,f.stack]);
-  return {stack,previewStatus};
-}
 function Detail({f,add}: {f:Font;add:Add}) {
   const catalog = useContext(Catalogue);
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
-  const {stack,previewStatus}=usePreviewFont(f);
-  const live=previewStatus==="ready";
   async function download() {
     setBusy(true);setNotice("");
     try {
@@ -296,11 +210,7 @@ function Detail({f,add}: {f:Font;add:Add}) {
     <a href={leagueLink(f.league)} className="back"><ArrowLeft/> {leagueName(f.league)}</a>
     <div className="split detail-split"><div>
       <TypographyArt f={f} detail/>
-      {f.specimenImage&&<section className="specimen-panel"><h2>Character set</h2><p>{f.previewMetadata?.glyphCount||""} showcased letters, numbers and symbols from this font.</p><img src={f.specimenImage} alt={f.name+" character specimen. "+(f.previewMetadata?.characters||"Supported glyphs")} loading="lazy"/></section>}
-      {!f.sourcePath&&<section className="specimen-panel"><h2>Sample characters</h2><div className="sample-characters" style={{fontFamily:f.stack}}>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>0123456789</div></section>}
-      {live&&<TypeTester f={{...f,stack}}/>}
-      {f.sourcePath&&f.free&&!live&&!f.previewImage&&<p className="field-note">{previewStatus==="loading"?"Loading the free font…":"Live preview unavailable."}</p>}
-      {f.jersey.image&&<details className="optional-artwork"><summary>Optional jersey / artwork example</summary><img src={f.jersey.image} alt={f.name+" artwork example"} loading="lazy"/></details>}
+      <p className="field-note preview-protection-note"><Shield size={16}/> Watermarked A–Z and 0–9 specimen. Only supported characters are shown.</p>
     </div><div>
       <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}{f.competition?" · "+f.competition:""}</small>
       <h1>{f.name}</h1><h2 className="detail-price">{f.free?"Free":"$"+f.price.toFixed(2)}</h2>
@@ -432,9 +342,7 @@ function Basket({
         const lic = licenses.find((x) => x.id === l.licenseId)!;
         return (
           <div className="line" key={l.fontId + "-" + l.licenseId}>
-            <div className="glyph chip" style={{ fontFamily: f.stack }}>
-              {fontPreviewStyle(f).number}
-            </div>
+            <div className="glyph chip" aria-hidden="true"><FileText size={21}/></div>
             <div>
               <a href={fontLink(f)}>{f.name}</a>
               <div>
@@ -477,7 +385,7 @@ function Find() {
   const [query,set]=useState("");
   const catalog=useContext(Catalogue);
   const results=catalog.filter(f=>matchesFont(f,query));
-  return <><input autoFocus aria-label="Search fonts by name, club or year" type="search" placeholder="Font name, club or season" value={query} onChange={e=>set(e.target.value)}/>{results.map(f=><a className="line search-result" href={fontLink(f)} key={f.id}><span className="glyph chip">{fontPreviewStyle(f).number}</span><div><b>{f.name}</b><p>{clubLabel(f)} · {seasonLabel(f)}</p></div><ArrowRight/></a>)}{!results.length&&<p>No fonts found.</p>}</>
+  return <><input autoFocus aria-label="Search fonts by name, club or year" type="search" placeholder="Font name, club or season" value={query} onChange={e=>set(e.target.value)}/>{results.map(f=><a className="line search-result" href={fontLink(f)} key={f.id}><span className="glyph chip" aria-hidden="true"><FileText size={21}/></span><div><b>{f.name}</b><p>{clubLabel(f)} · {seasonLabel(f)}</p></div><ArrowRight/></a>)}{!results.length&&<p>No fonts found.</p>}</>
 }
 function Drawer({
   title,
@@ -590,7 +498,31 @@ function Footer({ open }: { open: (s: string) => void }) {
 }
 
 function Hero() {
-  return <section className="hero"><div className="copy"><small>Football fonts & namesets</small><h1>Give the game<br/>your <em>type.</em></h1><p>Discover jersey lettering, numbers and football fonts from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a><a className="cta ghost" href={leagueLink("club")}>Browse by club</a></div></div><div className="hero-caption"><span>COLE 27</span><small>Football type collection</small></div></section>
+  const kits=[
+    {name:"Home",competition:"Premier League",link:leagueLink("premier-league"),position:0},
+    {name:"Away",competition:"Champions League",link:leagueLink("club","Arsenal","England"),position:1},
+    {name:"Third",competition:"Champions League",link:leagueLink("club","Arsenal","England"),position:2}
+  ];
+  const [active,setActive]=useState(0);
+  const slider=useRef<HTMLDivElement>(null);
+  function selectKit(index:number) {
+    const el=slider.current,child=el?.children[index] as HTMLElement|undefined;
+    if(el&&child)el.scrollTo({left:index*el.clientWidth,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    setActive(index);
+  }
+  return <section className="hero arsenal-hero">
+    <div className="copy"><small>Football fonts &amp; namesets</small><h1>Give the<br className="desktop-break"/> game your <em>type.</em></h1><p>Discover football lettering, numbers and namesets from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a></div></div>
+    <div className="arsenal-showcase">
+      <span className="arsenal-season">Arsenal 26/27</span>
+      <div className="kit-track" ref={slider} onScroll={e=>{const el=e.currentTarget;if(el.clientWidth>0)setActive(Math.max(0,Math.min(2,Math.round(el.scrollLeft/el.clientWidth))));}}>
+        {kits.map(kit=><a key={kit.name} href={kit.link} className="kit-slide" aria-label={"Browse "+kit.competition+" fonts, Arsenal "+kit.name+" kit"}>
+          <div className="kit-photo" role="img" aria-label={"Arsenal 2026/27 "+kit.name+" shirt back, COLE 27"} style={{backgroundPosition:kit.position*50+"% center"}}/>
+          <span className="kit-caption"><strong>{kit.name}</strong><span>{kit.competition}</span></span>
+        </a>)}
+      </div>
+      <div className="kit-pagination" aria-label="Select jersey preview">{kits.map((kit,i)=><button key={kit.name} type="button" aria-label={"Show "+kit.name+" kit"} aria-pressed={active===i} onClick={()=>selectKit(i)}><span/></button>)}</div>
+    </div>
+  </section>;
 }
 function Home() {
   const catalog=useContext(Catalogue);
@@ -611,7 +543,6 @@ export function App() {
   const [catalogRevision,setCatalogRevision] = useState(0);
   const [catalogError,setCatalogError] = useState("");
   const [catalogLoading,setCatalogLoading] = useState(true);
-  const [uploads, setUploads] = useState<Record<number, JerseyRow>>({});
   useEffect(() => {
     let active=true;let sequence=0;
     const refresh=async()=>{
@@ -630,15 +561,6 @@ export function App() {
     window.addEventListener("focus",onFocus);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",onFocus);};
   },[page,catalogRevision]);
-  useEffect(() => {
-    loadJerseys()
-      .then((rows) =>
-        setUploads(
-          Object.fromEntries(rows.map((r) => [r.font_id, r])),
-        ),
-      )
-      .catch(() => setUploads({}));
-  }, [page]);
   useEffect(() => {
     const visit = () => {
       go(location.hash);
@@ -666,7 +588,7 @@ export function App() {
     );
     open("Your cart");
   };
-  const allFonts=catalog.map(f=>typeof f.id==="number"?applyUploads(uploads)(f):f);
+  const allFonts=catalog;
   const font=allFonts.find(f=>page===fontLink(f));
   const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId));
   return (

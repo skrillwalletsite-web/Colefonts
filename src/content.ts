@@ -83,7 +83,7 @@ export const clubRegions = [...new Set(clubSeed.map(c=>c.region))];
 export const normalizeName = (s:string) => s.normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase();
 export const findClub = (name:string) => clubSeed.find(c=>normalizeName(c.name)===normalizeName(name));
 export type PreviewStyle = { text: string; number: string; background: string; foreground: string };
-export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number };
+export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number };
 type PlayerPreset = PreviewStyle & { reference: string };
 const playerPresets = teamPresets as {clubs: Record<string,PlayerPreset>; countries: Record<string,PlayerPreset>; leagues:Record<string,PlayerPreset>};
 const teamKey = (name:string)=>normalizeName(name).replace(/[’']/g,"");

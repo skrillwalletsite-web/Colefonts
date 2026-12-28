@@ -1,7 +1,7 @@
 import { useEffect,useState,type FormEvent } from "react";
 import { Plus, Search, Eye, EyeOff, Pencil } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { leagues, leagueName, adminLeagueName, isNationalCollection, isLeagueWideCategory, defaultPreviewStyle, findPlayerPreset, type PreviewStyle, type LeagueId } from "./content";
+import { leagues, leagueName, adminLeagueName, isNationalCollection, isLeagueWideCategory, defaultPreviewStyle, type PreviewStyle, type LeagueId } from "./content";
 import { ClubCrest } from "./ClubCrest";
 import { clubRegions } from "./content";
 import { loadCollections, sameCollection, collectionRegion, collectionPreview, type CollectionRow } from "./catalogue";
@@ -79,7 +79,7 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
   async function saveClub(e:FormEvent){
     e.preventDefault();
     if(!editing||(editing.league==="club"&&!editRegion.trim()))return;
-    if(!editPreview.text.trim()||editPreview.text.trim().length>24||!/^\d{1,3}$/.test(editPreview.number)||!contrastEnough(editPreview.background,editPreview.foreground)){setError("Enter a name, 1–3 digit shirt number and contrasting colors.");return;}
+    if(!contrastEnough(editPreview.background,editPreview.foreground)){setError("Choose contrasting colors.");return;}
     if(crest&&(!["image/png","image/jpeg","image/webp"].includes(crest.type)||crest.size>2*1024*1024||crest.size===0)){setError("Use a JPG, PNG or WebP crest up to 2 MB.");return;}
     setBusy("edit");setError("");setNotice("");
     let path:string|undefined;
@@ -88,7 +88,7 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
         path="club-crests/"+crypto.randomUUID()+"."+ (crest.type==="image/png"?"png":crest.type==="image/webp"?"webp":"jpg");
         const {error}=await supabase.storage.from("font-covers").upload(path,crest,{upsert:false});if(error)throw error;
       }
-      const {data,error}=await supabase.from("catalogue_collections").update({...(editing.league==="club"?{club_region:editRegion.trim(),crest_path:path||(useDefault?null:editing.crest_path||null)}:{}),preview_style:resetPreview?null:{...editPreview,text:editPreview.text.trim()}}).eq("league",editing.league).eq("normalized_name",editing.normalized_name).select("*").single();
+      const {data,error}=await supabase.from("catalogue_collections").update({...(editing.league==="club"?{club_region:editRegion.trim(),crest_path:path||(useDefault?null:editing.crest_path||null)}:{}),preview_style:resetPreview?null:{...editPreview,text:"ALPHABET",number:"012"}}).eq("league",editing.league).eq("normalized_name",editing.normalized_name).select("*").single();
       if(error)throw error;
       setRows(prev=>prev.map(r=>r.league===editing.league&&r.normalized_name===editing.normalized_name?data as CollectionRow:r));
       setEditing(null);setNotice("Collection details and preview defaults updated. Existing generated images stay unchanged.");
@@ -111,20 +111,18 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
       {editing&&<form className="club-edit-form" onSubmit={saveClub}>
         <div className="row"><h3>Edit {editing.name}</h3><button type="button" className="under" disabled={busy!==null} onClick={()=>setEditing(null)}>Cancel</button></div>
         {editing.league==="club"&&<><ClubCrest club={editing}/><label>Club country<input maxLength={80} required value={editRegion} onChange={e=>setEditRegion(e.target.value)}/></label><label>Upload replacement crest<input aria-label="Club crest file" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{setCrest(e.target.files?.[0]||null);setUseDefault(false);}}/></label>{editing.crest_path&&<label className="check-label"><input type="checkbox" checked={useDefault} onChange={e=>{setUseDefault(e.target.checked);setCrest(null);}}/> Use bundled crest instead</label>}</>}
-        <h3>Default player preview</h3>
-        <p className="field-note">Used for new font uploads. Change the example for a particular season when uploading. {findPlayerPreset(editing.league,editing.name)?.reference||"Set your own example for this collection."}</p>
-        <div className="collection-player-example" style={{background:editPreview.background,color:editPreview.foreground}}><strong>{editPreview.text}</strong><b>{editPreview.number}</b></div>
+        <h3>Default specimen colors</h3>
+        <p className="field-note">Used for future A–Z and number previews. All uploaded previews receive the COLEFONTS watermark.</p>
+        <div className="collection-player-example" style={{background:editPreview.background,color:editPreview.foreground}}><strong>ABCDEFGHIJKLM<br/>NOPQRSTUVWXYZ</strong><b>0123456789</b></div>
         <div className="preview-controls">
-          <label>Default player name<input aria-label="Default player name" required maxLength={24} value={editPreview.text} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,text:e.target.value}));}}/></label>
-          <label>Default shirt number<input aria-label="Default shirt number" required inputMode="numeric" maxLength={3} pattern="[0-9]{1,3}" value={editPreview.number} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,number:e.target.value.replace(/[^0-9]/g,"")}));}}/></label>
           <label>Background<input aria-label="Default background" type="color" value={editPreview.background} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,background:e.target.value}));}}/></label>
           <label>Text color<input aria-label="Default text color" type="color" value={editPreview.foreground} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,foreground:e.target.value}));}}/></label>
         </div>
-        <button type="button" className="under" onClick={()=>{setEditPreview(defaultPreviewStyle(editing.league,editing.name));setResetPreview(true)}}>Reset to bundled example</button>
+        <button type="button" className="under" onClick={()=>{setEditPreview(defaultPreviewStyle(editing.league,editing.name));setResetPreview(true)}}>Reset to team colors</button>
         <button className="cta" disabled={busy!==null}>Save {editing.league==="club"?"club":"collection"}</button>
       </form>}
       {notice && <p className="status-note" role="status">{notice}</p>}{error && <p className="demo error" role="alert">{error}</p>}
-      {loading?<p>Loading collections…</p>:!filtered.length?<p className="empty-state">No collections match.</p>:<div className="collection-rows">{filtered.slice(0,limit).map(r=><div className="collection-row" key={r.league+":"+r.normalized_name}><div className="collection-row-label">{r.league==="club"&&r.name!=="League-wide"&&<ClubCrest club={r}/>}<div><strong>{r.name}</strong>{r.league==="club"&&<span className="field-note">{collectionRegion(r)}</span>}<span className="field-note">{collectionPreview(r).text} · {collectionPreview(r).number}</span><span className={r.enabled?"visibility-on":"visibility-off"}>{r.enabled?<Eye size={15}/>:<EyeOff size={15}/>} {r.enabled?"Visible":"Hidden"}</span></div></div><div className="collection-row-actions">{<button className="under" aria-label={"Edit "+r.name} disabled={busy!==null} onClick={()=>editClub(r)}><Pencil size={16}/></button>}<button className="visibility-switch" role="switch" aria-label={r.name+" visibility"} aria-checked={r.enabled} disabled={busy!==null} onClick={()=>toggle(r)}><span/></button></div></div>)}</div>}
+      {loading?<p>Loading collections…</p>:!filtered.length?<p className="empty-state">No collections match.</p>:<div className="collection-rows">{filtered.slice(0,limit).map(r=><div className="collection-row" key={r.league+":"+r.normalized_name}><div className="collection-row-label">{r.league==="club"&&r.name!=="League-wide"&&<ClubCrest club={r}/>}<div><strong>{r.name}</strong>{r.league==="club"&&<span className="field-note">{collectionRegion(r)}</span>}<span className="field-note">A–Z · 0–9</span><span className={r.enabled?"visibility-on":"visibility-off"}>{r.enabled?<Eye size={15}/>:<EyeOff size={15}/>} {r.enabled?"Visible":"Hidden"}</span></div></div><div className="collection-row-actions">{<button className="under" aria-label={"Edit "+r.name} disabled={busy!==null} onClick={()=>editClub(r)}><Pencil size={16}/></button>}<button className="visibility-switch" role="switch" aria-label={r.name+" visibility"} aria-checked={r.enabled} disabled={busy!==null} onClick={()=>toggle(r)}><span/></button></div></div>)}</div>}
       {filtered.length>limit&&<button className="under directory-more" onClick={()=>setLimit(n=>n+60)}>Show more ({filtered.length-limit} remaining)</button>}
     </div>
   </section>;

@@ -3,9 +3,9 @@ import { ArrowLeft, Plus, Upload, LogOut, Pencil, Archive, Search } from "lucide
 import { supabase } from "./supabaseClient";
 import { PreviewStudio } from "./PreviewStudio";
 import { generateFontPreviews } from "./fontPreview";
-import { seasons, calendarSeasons, worldCupSeasons, leagueWide, coverUrl, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
+import { seasons, calendarSeasons, worldCupSeasons, leagueWide, PREVIEW_BUCKET, hasProtectedPreview, signPreviews, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
 import { CollectionAdmin } from "./CollectionAdmin";
-import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, findPlayerPreset, type PreviewStyle, type LeagueId } from "./content";
+import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, type PreviewStyle, type LeagueId } from "./content";
 import { JerseyAdmin } from "./Admin";
 
 const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"0", published:false};
@@ -13,7 +13,7 @@ const errorText = (e: unknown) => e instanceof Error ? e.message : typeof e === 
 const allowed = /\.(ttf|otf|woff|woff2)$/i;
 const filename = (file: File) => crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
 async function upload(bucket: string, file: File) {
-  const path = filename(file);
+  const path = (bucket===PREVIEW_BUCKET?"v4/":"")+filename(file);
   const {error} = await supabase.storage.from(bucket).upload(path,file,{upsert:false});
   if(error) throw error;
   return path;
@@ -69,6 +69,8 @@ export function CatalogueAdmin({back,onChanged}: {back: () => void;onChanged:()=
 
 function ManageFonts({onChanged}:{onChanged:()=>void}) {
   const [rows,setRows] = useState<FontRow[]>([]);
+  const [previewUrls,setPreviewUrls] = useState<Map<string,string>>(new Map());
+  const [migrationProgress,setMigrationProgress]=useState("");
   const [collections,setCollections]=useState<CollectionRow[]>([]);
   const [customClub,setCustomClub]=useState(false);
   const [editing,setEditing] = useState<FontRow|null>(null);
@@ -87,7 +89,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   const [loading,setLoading] = useState(true);
   async function refresh() {
     setLoading(true);
-    try {const [c,{data,error}]=await Promise.all([loadCollections(true),supabase.from("font_catalogue").select("*").order("created_at",{ascending:false})]);if(error)throw error;setCollections(c);setRows(data as FontRow[]);}catch(e){setError(errorText(e));}finally{setLoading(false);}
+    try {const [c,{data,error}]=await Promise.all([loadCollections(true),supabase.from("font_catalogue").select("*").order("created_at",{ascending:false})]);if(error)throw error;setCollections(c);const records=(data||[]) as FontRow[];setRows(records);setPreviewUrls(await signPreviews(records));}catch(e){setError(errorText(e));}finally{setLoading(false);}
   }
   useEffect(()=>{void refresh()},[]);
   // The first collection defaults arrive asynchronously; don't overwrite edited user input.
@@ -134,19 +136,18 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     const price=Number(form.price);
     if(!Number.isFinite(price)||price<0||price>99999999.99) {setError("Enter a valid USD price.");return;}
     // New and replaced files always receive previews automatically. Existing records remain editable.
-    if(editing && form.published && price>0 && !font && !storedSource && !editing.preview_path && !editing.cover_path && !cover){setError("Generate a preview from the stored font before publishing.");return;}
+    if(editing && form.published && !font && !storedSource && !hasProtectedPreview(editing)){setError("Generate a protected preview from the stored font before publishing.");return;}
     setBusy(true);
-    let newFont:string|undefined, newCover:string|undefined, newPreview:string|undefined, newSpecimen:string|undefined, committed=false;
+    let newFont:string|undefined, newCover:string|undefined, newPreview:string|undefined, committed=false;
     try {
       const previewSource=font||storedSource;
       const generated=previewSource?await generateFontPreviews(previewSource,previewStyle):null;
       if(font) newFont = await upload("font-files",font);
       if(cover) newCover = await upload("font-covers",cover);
       if(generated){
-        newPreview=await upload("font-covers",new File([generated.thumbnail],"preview.png",{type:"image/png"}));
-        newSpecimen=await upload("font-covers",new File([generated.specimen],"specimen.png",{type:"image/png"}));
+        newPreview=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
       }
-      const values={...form,name:form.name.trim(),club:form.club.trim(),description:form.description.trim(),competition:form.competition.trim(),price,font_path:newFont||editing?.font_path,cover_path:newCover||editing?.cover_path||null,preview_path:newPreview||editing?.preview_path||null,specimen_path:newSpecimen||editing?.specimen_path||null,preview_metadata:generated?.metadata||editing?.preview_metadata||null};
+      const values={...form,name:form.name.trim(),club:form.club.trim(),description:form.description.trim(),competition:form.competition.trim(),price,font_path:newFont||editing?.font_path,cover_path:newCover||editing?.cover_path||null,preview_path:newPreview||editing?.preview_path||null,specimen_path:generated?null:editing?.specimen_path||null,preview_metadata:generated?.metadata||editing?.preview_metadata||null};
       const q=editing ? supabase.from("font_catalogue").update(values).eq("id",editing.id).select("id").single() : supabase.from("font_catalogue").insert(values).select("id").single();
       const {error}=await q;
       if(error) throw error;
@@ -154,8 +155,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       const cleanup = [];
       if(newFont && editing?.font_path) cleanup.push(supabase.storage.from("font-files").remove([editing.font_path]));
       if(newCover && editing?.cover_path) cleanup.push(supabase.storage.from("font-covers").remove([editing.cover_path]));
-      if(newPreview && editing?.preview_path) cleanup.push(supabase.storage.from("font-covers").remove([editing.preview_path]));
-      if(newSpecimen && editing?.specimen_path) cleanup.push(supabase.storage.from("font-covers").remove([editing.specimen_path]));
+      if(newPreview && editing && hasProtectedPreview(editing)) cleanup.push(supabase.storage.from(PREVIEW_BUCKET).remove([editing.preview_path!]));
       const results = await Promise.allSettled(cleanup);
       setMessage(results.some(r=>r.status==="rejected" || (r.status==="fulfilled" && r.value.error)) ? "Font saved. Old asset cleanup needs attention." : "Font saved successfully.");
       reset(); await refresh(); onChanged();
@@ -163,11 +163,40 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       if(!committed) {
         if(newFont) await supabase.storage.from("font-files").remove([newFont]);
         if(newCover) await supabase.storage.from("font-covers").remove([newCover]);
-        if(newPreview) await supabase.storage.from("font-covers").remove([newPreview]);
-        if(newSpecimen) await supabase.storage.from("font-covers").remove([newSpecimen]);
+        if(newPreview) await supabase.storage.from(PREVIEW_BUCKET).remove([newPreview]);
       }
       setError(errorText(e));
     } finally {setBusy(false);}
+  }
+  // Upgrade older published or draft records without replacing their original font,
+  // price, collection, publish flag, or private legacy artwork.
+  async function regenerateLegacy(){
+    const pending=rows.filter(r=>!hasProtectedPreview(r));
+    if(!pending.length)return;
+    if(!confirm("Generate protected A–Z previews for "+pending.length+" older fonts? Original files and publish settings will stay unchanged."))return;
+    setBusy(true);setError("");setMessage("");
+    let succeeded=0;const failed:string[]=[];
+    for(let i=0;i<pending.length;i++){
+      const row=pending[i];setMigrationProgress((i+1)+" / "+pending.length+": "+row.name);
+      let path:string|undefined,committed=false;
+      try{
+        const {data,error}=await supabase.storage.from("font-files").download(row.font_path);
+        if(error||!data)throw error||new Error("No font file returned.");
+        const style=row.preview_metadata||teamStyle(row.league,row.club);
+        const generated=await generateFontPreviews(data,style);
+        path=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
+        const {error:saveError}=await supabase.from("font_catalogue").update({preview_path:path,specimen_path:null,preview_metadata:generated.metadata}).eq("id",row.id).eq("font_path",row.font_path).select("id").single();
+        if(saveError)throw saveError;
+        committed=true;succeeded++;
+      }catch(e){
+        failed.push(row.name+": "+errorText(e));
+        if(path&&!committed)await supabase.storage.from(PREVIEW_BUCKET).remove([path]);
+      }
+    }
+    setMigrationProgress("");setBusy(false);
+    setMessage(succeeded+" protected previews generated. "+(failed.length?failed.length+" failed; retry or edit those fonts.":"All older previews are up to date."));
+    if(failed.length)setError(failed.join(" | "));
+    reset();await refresh();onChanged();
   }
   async function archive(r:FontRow) {
     if(!confirm("Unpublish "+r.name+"? The file and record will be kept.")) return;
@@ -202,9 +231,9 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <label>Description<textarea rows={3} maxLength={5000} value={form.description} onChange={e=>patch({description:e.target.value})}/></label>
       <label>Price (USD — 0 for free)<input type="number" min="0" step=".01" required value={form.price} onChange={e=>patch({price:e.target.value})}/></label>
       <label>Font file (TTF, OTF, WOFF, WOFF2){editing && <span className="field-note">Leave blank to keep existing file</span>}<input key={"font-"+formVersion} type="file" accept=".ttf,.otf,.woff,.woff2" onChange={e=>{setFont(e.target.files?.[0]||null);setStoredSource(null);}}/>{font && <span className="field-note">{font.name}</span>}</label>
-      <p className="field-note">{match?.preview_style?"Using your saved collection preview.":findPlayerPreset(form.league,form.club)? "Suggested example: "+findPlayerPreset(form.league,form.club)!.reference+". Change the name and number to suit the font’s actual season.":"No roster example is preset. You can enter any suitable player name and number."}</p>
-      <PreviewStudio source={font||storedSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing?.preview_path?coverUrl(editing.preview_path):undefined} existingSpecimen={editing?.specimen_path?coverUrl(editing.specimen_path):undefined} onLoad={editing?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
-      <label>Optional jersey / artwork image (JPG, PNG, WebP)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <img className="edit-cover" src={coverUrl(editing.cover_path)} alt="Existing cover"/>}</label>
+      <p className="field-note">The preview uses A–Z and 0–9 with collection colors. Missing glyphs are omitted, never substituted.</p>
+      <PreviewStudio source={font||storedSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
+      <label>Optional private artwork (admin archive only)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <span className="field-note">Existing artwork is kept privately.</span>}</label>
       <label className="check-label"><input type="checkbox" checked={form.published} onChange={e=>patch({published:e.target.checked})}/> Publish on storefront</label>
       <button className="cta" disabled={busy}><Upload size={18}/> {busy?"Saving…":editing?"Save changes":"Save font"}</button>
       <p className="field-note">Only upload fonts and imagery you have permission to distribute. Paid files stay private until payment is implemented.</p>
@@ -212,11 +241,12 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     </form>
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
+      {rows.some(r=>!hasProtectedPreview(r))&&<div className="migration-note"><p>{rows.filter(r=>!hasProtectedPreview(r)).length} fonts need protected previews. Older images are hidden from the storefront until upgraded.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Generate all protected previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
-        {(r.preview_path||r.cover_path)&&<img src={coverUrl((r.preview_path||r.cover_path)!)} alt=""/>}
-        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price}</span></div>
+        {hasProtectedPreview(r)&&previewUrls.get(r.preview_path!)&&<img src={previewUrls.get(r.preview_path!)} alt="Watermarked preview"/>}
+        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {hasProtectedPreview(r)?"Protected preview":"Preview upgrade needed"}</span></div>
         <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
       </article>)}
     </div>

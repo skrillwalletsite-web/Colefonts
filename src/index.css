@@ -1812,3 +1812,63 @@ footer input::placeholder{color:#d4c8d2;}
 @media(prefers-reduced-transparency:reduce){
   .menu-dialog{background:#fcf9fa;-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
+
+/* V4 — Arsenal 26/27 typography campaign, with native mobile swipe. */
+.arsenal-hero{display:grid;grid-template-columns:minmax(0, .87fr) minmax(0,2.13fr);align-items:center;height:auto;min-height:0;padding:0 var(--pad);gap:clamp(12px,2.2vw,38px);background:#18171c;isolation:isolate}
+.arsenal-hero::before{background:radial-gradient(ellipse at 80% 48%,#38252a 0%,#19181f 60%,#141319 100%)}
+.arsenal-hero .copy{width:auto;max-width:none;padding:42px 0;align-self:center}
+.arsenal-hero h1{font-size:clamp(43px,5.25vw,86px);line-height:1.00;letter-spacing:-.065em;margin:16px 0 20px}
+.arsenal-hero h1 em{display:block}
+.arsenal-hero p{font-size:clamp(15px,1.35vw,20px);max-width:26em;line-height:1.55}
+.arsenal-showcase{margin-right:calc(-1 * var(--pad));min-width:0;position:relative;padding:30px 16px 20px 0}
+.arsenal-season{position:absolute;right:24px;top:10px;color:#fff;font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase;z-index:2;display:flex;gap:10px;align-items:center;text-shadow:0 1px 5px #000}
+.arsenal-season::before{content:"";display:block;width:27px;height:2px;background:#d92743}
+.kit-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;overflow:hidden;border-radius:8px 0 0 8px}
+.kit-slide{min-width:0;display:flex;flex-direction:column;color:#fff;text-decoration:none;position:relative;transition:filter .2s}
+.kit-slide:hover{filter:brightness(1.1);color:#fff}
+.kit-photo{aspect-ratio:529/830;width:100%;background-image:url("/images/arsenal-2627-hero.webp");background-size:300% auto;background-repeat:no-repeat}
+.kit-caption{display:flex;justify-content:center;align-items:center;gap:6px;min-height:42px;font-size:clamp(10px,1vw,14px);background:linear-gradient(180deg,#211e24,#16151a);padding:8px 3px;text-align:center}
+.kit-caption strong{font-weight:800;text-transform:uppercase}
+.kit-caption span{font-weight:500;white-space:nowrap}
+.kit-caption span::before{content:"/";margin-right:6px;color:#d5ced3}
+.kit-pagination{display:none}
+.typography-art{aspect-ratio:720/450;user-select:none;-webkit-user-select:none}
+.typography-art .type-preview-image{object-fit:contain;-webkit-user-drag:none}
+.protected-generated{grid-template-columns:minmax(0,1fr)}
+.protected-generated img{max-width:570px}
+.preview-protection-note{margin-top:12px;display:flex;align-items:center;gap:8px}
+.preview-protection-note svg{flex:none;color:var(--brand)}
+.migration-note{background:#fff5f5;border:1px solid #efc7ce;padding:14px;border-radius:10px;margin:12px 0}
+.migration-note p{font-size:13px;margin:0 0 9px}
+.collection-player-example strong{font-size:clamp(14px,2vw,20px);line-height:1.4;letter-spacing:.025em}
+.collection-player-example b{font-size:clamp(24px,3vw,36px)}
+@media(max-width:970px) and (min-width:701px){
+ .arsenal-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:14px}
+ .arsenal-hero h1{font-size:clamp(34px,5.4vw,52px)}
+ .arsenal-hero p{font-size:15px}
+ .kit-caption{flex-direction:column;gap:2px}
+ .kit-caption span::before{display:none}
+}
+@media(max-width:700px){
+ .arsenal-hero{display:block;padding:0 var(--pad);min-height:0;background:#18171c}
+ .arsenal-hero::before{background:linear-gradient(160deg,#19171d,#281c24)}
+ .arsenal-hero .copy{padding:29px 0 13px;width:100%;text-align:left}
+ .arsenal-hero h1{font-size:clamp(40px,10.5vw,68px);max-width:12ch;margin:12px 0}
+ .arsenal-hero h1 em{display:inline}
+ .desktop-break{display:none}
+ .arsenal-hero p{font-size:16px;max-width:33em;margin-bottom:18px}
+ .arsenal-showcase{margin:0; padding:28px 0 13px}
+ .arsenal-season{top:4px;right:3px;font-size:11px}
+ .kit-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;border-radius:10px}
+ .kit-track::-webkit-scrollbar{display:none}
+ .kit-slide{flex:0 0 100%;scroll-snap-align:start}
+ .kit-photo{aspect-ratio:529/860;max-height:470px;background-size:300% auto}
+ .kit-caption{font-size:14px;min-height:41px}
+ .kit-pagination{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px}
+ .kit-pagination button{display:grid;place-items:center;min-width:42px;min-height:42px;background:transparent;border:0;padding:0;cursor:pointer}
+ .kit-pagination button span{width:9px;height:9px;background:#91858d;border-radius:20px;transition:width .2s,background .2s}
+ .kit-pagination button[aria-pressed=true] span{width:25px;background:#ff5369}
+}
+@media(prefers-reduced-motion:reduce){.kit-slide,.kit-pagination button span{transition:none}}
+.arsenal-hero h1 em{color:#ff465b}
+@media(min-width:701px){.kit-photo{aspect-ratio:529/780}}

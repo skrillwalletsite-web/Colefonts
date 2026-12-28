@@ -1,0 +1,19 @@
+COLEFONTS — RED AND WHITE BRAND IDENTITY
+This is a visual-theme patch for V3.1 with the glass side menu already installed.
+
+Brand red: #C51C36, deep red #A30F28, white #FFFFFF, charcoal #24232A.
+The white header, red buttons, catalogue controls, red glass highlight, favicon and
+mobile theme colour are updated. Existing stadium photography is retained, including
+the small green trim on the pictured shirt. Player/club artwork and league logos
+keep their original colours. No database, products, prices, files or SQL change.
+
+INSTALL
+1. Extract the ZIP, open your ColeFonts repository in GitHub Desktop.
+2. Choose Repository > Show in Explorer.
+3. Merge the extracted public and src folders plus index.html into the existing
+   repository. Replace the matching files only.
+4. Commit ("Red and white ColeFonts brand") and Push origin.
+5. Wait for Vercel's deployment to finish.
+
+Checked production build and mocked mobile/desktop browser navigation, glass menu
+and team preview colours. Native iPhone Safari and your live deployment are not tested.

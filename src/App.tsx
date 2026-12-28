@@ -2,6 +2,11 @@ import { useState, useEffect, useRef, createContext, useContext, type ReactNode 
 import {
   ArrowRight,
   ArrowLeft,
+  ChevronRight,
+  FileText,
+  Globe2,
+  Layers3,
+  Shield,
   Download,
   Menu,
   Minus,
@@ -15,6 +20,8 @@ import {
 import {
   fonts,
   leagues,
+  publicLeagues,
+  isNationalCollection,
   licenses,
   fontLink,
   leagueName,
@@ -72,6 +79,57 @@ const links = (
     
   </>
 );
+type NavigationMark = LeagueId | "all" | "licenses";
+const leagueImages: Partial<Record<NavigationMark, string>> = {
+  "premier-league": "/images/leagues/premier-league.png",
+  laliga: "/images/leagues/laliga.png",
+  "serie-a": "/images/leagues/serie-a.png",
+  bundesliga: "/images/leagues/bundesliga.png",
+  "saudi-pro-league": "/images/leagues/saudi-pro-league.png",
+  mls: "/images/leagues/mls.png",
+  "world-cup": "/images/leagues/world-cup.png",
+};
+function CollectionMark({id}: {id: NavigationMark}) {
+  const [failed, setFailed] = useState(false);
+  const image = leagueImages[id];
+  const Icon = id === "all" ? Layers3 : id === "country" ? Globe2 : id === "licenses" ? FileText : id === "club" ? Shield : Trophy;
+  return <span className={"collection-mark mark-" + id} aria-hidden="true">
+    {image && !failed ? <img src={image} alt="" width={44} height={44} onError={()=>setFailed(true)}/> : <Icon size={23}/>}
+  </span>;
+}
+
+function MobileMenu({page}: {page: string}) {
+  const category = page.startsWith("#fonts") ? new URLSearchParams(page.split("?")[1] || "").get("league") : null;
+  const row = (id: NavigationMark, name: string, href: string, active: boolean) =>
+    <a key={id} href={href} className="menu-link" aria-current={active ? "page" : undefined}>
+      <CollectionMark id={id}/>
+      <span className="menu-link-label">{name}</span>
+      <ChevronRight size={19} className="menu-chevron" aria-hidden="true"/>
+    </a>;
+  return <nav className="menu-nav" aria-label="Browse the font catalogue">
+    <div className="menu-group menu-all">{row("all","All Fonts","#fonts",page.startsWith("#fonts")&&!category)}</div>
+    <div className="menu-group">
+      {publicLeagues.map(l=>row(l.id,l.name,leagueLink(l.id),category===l.id))}
+    </div>
+    <div className="menu-group menu-licensing">{row("licenses","Licensing","#licenses",page==="#licenses")}</div>
+  </nav>;
+}
+
+const countryRegions = new Map<string,string>();
+const regionNames = new Intl.DisplayNames(["en"], {type:"region",fallback:"none"});
+for (let a=65;a<=90;a++) for(let b=65;b<=90;b++){
+  const code = String.fromCharCode(a,b);
+  const name = regionNames.of(code);
+  if(name) countryRegions.set(name,code);
+}
+for(const [name,code] of Object.entries({"Congo":"CG","DR Congo":"CD","Palestine":"PS"})) countryRegions.set(name,code);
+function CountryFlag({name}: {name:string}){
+  const code=countryRegions.get(name);
+  const homeNation: Record<string,string>={England:"gbeng",Scotland:"gbsct",Wales:"gbwls"};
+  const tag=homeNation[name];
+  const flag=tag ? String.fromCodePoint(0x1f3f4,...Array.from(tag,c=>0xe0000+c.charCodeAt(0)),0xe007f) : code ? String.fromCodePoint(...Array.from(code,c=>0x1f1e6+c.charCodeAt(0)-65)) : null;
+  return <span className="country-flag" aria-hidden="true">{flag || <Globe2 size={19}/>}</span>;
+}
 const logo = (
   <a href="#home" className="logo">COLE<span>FONTS</span></a>
 );
@@ -224,13 +282,13 @@ function Listing({page}: {page:string}) {
     <div className="catalogue-heading"><small>Football typography</small><h1>{league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1><p className="lede">Find your next nameset by club, country, font name or year.</p></div>
     <div className="catalogue-search"><Search size={22}/><input type="search" aria-label="Search by font name, club, country or year" placeholder="Search — e.g. Argentina 2022, Arsenal 2024" value={query} onChange={e=>setQuery(e.target.value)}/></div>
     <div className="catalogue-filters">
-      <label>Category<select aria-label="League" value={league} onChange={e=>{setLeague(e.target.value);setClub("all");setSeason("all");}}><option value="all">All categories</option>{leagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-      <label>{league==="country"?"Country":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>setClub(e.target.value)}><option value="all">{league==="country"?"All countries":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+      <label>Category<select aria-label="League" value={league} onChange={e=>{setLeague(e.target.value);setClub("all");setSeason("all");}}><option value="all">All categories</option>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}{league==="club"&&<option value="club">Club Fonts</option>}</select></label>
+      <label>{isNationalCollection(league)?"Country / team":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>setClub(e.target.value)}><option value="all">{isNationalCollection(league)?"All national teams":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
       <label>Year / season<select aria-label="Season" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">All seasons</option>{seasonOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
       <label>Price<select aria-label="Price" value={price} onChange={e=>setPrice(e.target.value)}><option value="all">All prices</option><option value="free">Free</option><option value="paid">Premium</option></select></label>
     </div>
     <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");setLeague("all");setClub("all");setSeason("all");setPrice("all");}}>Clear filters</button></div>
-    {hiddenClub ? <div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub("all")}>Browse available collections</button></div> : shown.length ? <div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div> : <div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New club collections will appear as fonts are published.</p><button className="cta" onClick={()=>{setQuery("");setClub("all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
+    {hiddenClub ? <div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub("all")}>Browse available collections</button></div> : shown.length ? <div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div> : <div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New collections will appear as fonts are published.</p><button className="cta" onClick={()=>{setQuery("");setClub("all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
     {league!=="all" && <ClubDirectory key={league} league={league}/>}
   </section>
 }
@@ -239,16 +297,16 @@ function ClubDirectory({league}: {league:string}) {
   const collections=useContext(Collections);
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(24);
-  const country=league==="country";
+  const country=isNationalCollection(league);
   const names=collections.filter(c=>c.league===league).map(c=>c.name).sort((a,b)=>a.localeCompare(b));
   const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const filtered=names.filter(c=>norm(c).includes(norm(query.trim())));
   return <div className="club-directory">
-    <div className="row heading"><div><h2>{country?"National team collections":leagueName(league as LeagueId)+" collections"}</h2><p>{names.length} available {country?"countries and national teams":"club and league collections"}.</p></div></div>
+    <div className="row heading"><div><h2>{league==="world-cup"?"World Cup collections":country?"National team collections":leagueName(league as LeagueId)+" collections"}</h2><p>{names.length} available {league==="world-cup"?"tournament and national team collections":country?"countries and national teams":"club and league collections"}.</p></div></div>
     <div className="catalogue-search directory-search"><Search size={20}/><input type="search" aria-label={country?"Find a country":"Find a club"} placeholder={country?"Find a country…":"Find a club…"} value={query} onChange={e=>{setQuery(e.target.value);setLimit(24)}}/></div>
     <div className="club-grid">{filtered.slice(0,limit).map(c=>{
       const n=catalog.filter(f=>f.league===league&&sameCollection(clubLabel(f),c)).length;
-      return <a key={c} href={leagueLink(league,c)}><span>{c}</span><small>{n? n+" font"+(n===1?"":"s"):"Coming soon"}</small><ArrowRight size={16}/></a>;
+      return <a key={c} href={leagueLink(league,c)}><span className="directory-team-name">{country&&<CountryFlag name={c}/>}<span>{c}</span></span><small>{n? n+" font"+(n===1?"":"s"):"Coming soon"}</small><ArrowRight size={16}/></a>;
     })}</div>
     {!filtered.length && <p className="empty-state">No available collections match your search.</p>}
     {filtered.length>limit && <button className="under directory-more" onClick={()=>setLimit(n=>n+48)}>Show more ({filtered.length-limit} remaining)</button>}
@@ -256,7 +314,7 @@ function ClubDirectory({league}: {league:string}) {
 }
 function Leagues() {
   const collections=useContext(Collections);
-  return <section className="page"><h1>Leagues & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{leagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><h3>{l.name}</h3><p>{l.note}</p><span>{collections.filter(c=>c.league===l.id).length} collections</span><ArrowRight/></a>)}</div></section>
+  return <section className="page"><h1>Leagues & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><span>{collections.filter(c=>c.league===l.id).length} collections</span><ArrowRight/></a>)}</div></section>
 }
 function Basket({
   lines,
@@ -342,25 +400,31 @@ function Drawer({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
+    if (title === "Menu") el.querySelector<HTMLElement>(".menu-heading")?.focus();
     return () => el.close();
   }, []);
   return (
     <dialog
       ref={ref}
       aria-label={title}
+      className={title === "Menu" ? "menu-dialog" : undefined}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current || (e.target as Element).closest("a"))
           close();
       }}
     >
-      <div className="drawer">
-        <div className="row">
+      <div className={title === "Menu" ? "drawer menu-drawer" : "drawer"}>
+        {title === "Menu" ? <div className="menu-top">
+          <div>
+            <a href="#home" className="logo menu-brand">COLE<span>FONTS</span></a>
+            <h2 className="menu-heading" tabIndex={-1}>Menu</h2>
+          </div>
+          <button className="menu-close" aria-label="Close menu" onClick={close}><X size={23}/></button>
+        </div> : <div className="row">
           <h2>{title}</h2>
-          <button aria-label="Close" onClick={close}>
-            <X />
-          </button>
-        </div>
+          <button aria-label="Close" onClick={close}><X /></button>
+        </div>}
         {children}
       </div>
     </dialog>
@@ -414,10 +478,10 @@ function Home() {
   const catalog=useContext(Catalogue);
   const [q,setQ]=useState("");
   return <><Hero/>
-    <section className="quick-browse"><div className="quick-league"><a href={leagueLink("premier-league")}><span className="league-mark pl">PL</span><div><strong>Premier League</strong><small>English football fonts</small></div><ArrowRight/></a><a href={leagueLink("laliga")}><span className="league-mark ll">LL</span><div><strong>LaLiga</strong><small>Spanish football fonts</small></div><ArrowRight/></a></div>
+    <section className="quick-browse"><div className="quick-league"><a href={leagueLink("premier-league")}><CollectionMark id="premier-league"/><div><strong>Premier League</strong><small>English football fonts</small></div><ArrowRight/></a><a href={leagueLink("laliga")}><CollectionMark id="laliga"/><div><strong>LaLiga</strong><small>Spanish football fonts</small></div><ArrowRight/></a></div>
     <form className="catalogue-search" onSubmit={e=>{e.preventDefault();location.hash="#fonts?"+new URLSearchParams({q}).toString();}}><Search size={22}/><input aria-label="Search fonts by name or year" type="search" placeholder="Search by name, club, country or year…" value={q} onChange={e=>setQ(e.target.value)}/><button className="search-submit" type="submit">Search</button></form></section>
     <section className="page home-featured"><div className="row heading"><div><small>Discover the collection</small><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div><div className="grid">{catalog.slice(0,8).map(f=><FontCard key={f.id} f={f}/>)}</div></section>
-    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{leagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><h3>{l.name}</h3><p>{l.note}</p><ArrowRight/></a>)}</div></section>
+    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
     </>;
 }
 export function App() {
@@ -628,7 +692,7 @@ export function App() {
               </p>
             </>
           ) : panel === "Menu" ? (
-            <nav>{links}</nav>
+            <MobileMenu page={page}/>
           ) : panel === "Search" ? (
             <Find />
           ) : (

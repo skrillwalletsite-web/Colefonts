@@ -1,0 +1,46 @@
+COLEFONTS — Premium Menu + World Cup Fonts
+Combined update for the deployed ColeFonts V2.1 project.
+This package supersedes the earlier menu-only ZIP; you do not need both.
+
+STEP 1 — SUPABASE
+Open WORLD_CUP_SETUP.sql in Notepad, copy all the SQL, paste it into a fresh query
+in your ColeFonts Supabase SQL Editor, and click Run once.
+The script adds the World Cup category and tournament/national-team collections.
+It does not delete or reclassify your existing club fonts, alter credentials,
+reset visibility, or change storage security. It can safely be re-run.
+The existing V2.1 SQL setup must already be applied.
+
+STEP 2 — GITHUB DESKTOP
+Extract this ZIP. In GitHub Desktop select the Colefonts repository and click
+Repository > Show in Explorer. Copy ALL extracted files/folders into this
+existing repository folder; choose Merge/Replace if Windows asks.
+Do not delete the .git folder or change your .env file.
+Return to GitHub Desktop, commit the changes, then click Push origin.
+If Vercel is connected to the repository, it will deploy automatically.
+
+WHAT CHANGED
+- Menu with a dark navy header, lime accent, bright readable rows and league logos.
+- Replace standalone Club Fonts entry with World Cup Fonts, including the 2026 emblem.
+- Search and filter by World Cup year and country/team; upload from the admin dashboard.
+- Manage World Cup collection visibility separately, including Tournament-wide fonts.
+- Existing Club Fonts data remains accessible through All Fonts/search, existing
+  links, and the admin's legacy category. No existing files are removed.
+- The all-in-one SUPABASE_SETUP.sql and migration source are included for future
+  setups, but WORLD_CUP_SETUP.sql is the only SQL you need to run on V2.1 today.
+- No new application dependencies or environment variables.
+
+Only upload fonts you have permission to distribute. League and tournament logos
+identify catalogue categories; they belong to the respective owners.
+Logos: ESPN league assets (23, 15, 10, 2488, 19, 4 from
+https://a.espncdn.com/i/leaguelogos/soccer/500/); Serie A sponsorless emblem from
+https://commons.wikimedia.org/wiki/File:Serie_A.svg.
+Native country-flag emoji appearance depends on device.
+
+LOCAL TESTS
+Production build and TypeScript passed. Browser checked menu ordering, 7 logos,
+every category link, mobile scrolling/widths, World Cup name/year filters, legacy
+club links, and the admin upload/collection selectors with mock data.
+Test database migration preserved legacy data, seeded 255 World Cup collections
+(including Tournament-wide), preserved hidden countries, supported admin uploads,
+prevented public access to hidden World Cup fonts, and replayed without resetting
+visibility. The live Supabase and Vercel projects have not been changed.

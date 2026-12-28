@@ -16,6 +16,7 @@ export type LeagueId =
   | "saudi-pro-league"
   | "mls"
   | "country"
+  | "world-cup"
   | "club";
 
 export const leagues: {
@@ -34,14 +35,14 @@ export const leagues: {
     note: "Flowing Spanish league style with strong, wide letterforms.",
   },
   {
-    id: "bundesliga",
-    name: "Bundesliga",
-    note: "German precision — sharp, engineered, built for numbers.",
-  },
-  {
     id: "serie-a",
     name: "Serie A",
     note: "Italian flair — elegant squarish lettering with attitude.",
+  },
+  {
+    id: "bundesliga",
+    name: "Bundesliga",
+    note: "German precision — sharp, engineered, built for numbers.",
   },
   {
     id: "saudi-pro-league",
@@ -59,11 +60,21 @@ export const leagues: {
     note: "National team namesets and international tournament lettering.",
   },
   {
+    id: "world-cup",
+    name: "World Cup Fonts",
+    note: "Tournament lettering and national team namesets across World Cup editions.",
+  },
+  {
     id: "club",
     name: "Club Fonts",
     note: "Iconic single-club lettering for one-club supporters.",
   },
 ];
+
+// Keep legacy club records readable/editable without advertising that old category.
+export const publicLeagues = leagues.filter(l => l.id !== "club");
+export const isNationalCollection = (league: string) => league === "country" || league === "world-cup";
+export const adminLeagueName = (id: LeagueId) => id === "club" ? "Club Fonts (legacy)" : leagueName(id);
 
 export type Font = {
   id: number | string;

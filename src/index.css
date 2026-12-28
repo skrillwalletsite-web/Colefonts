@@ -1478,3 +1478,74 @@ header :focus-visible,.hero :focus-visible,footer :focus-visible{outline-color:#
 .collection-bulk button{flex:1;border:1px solid #9daaba;border-radius:7px;text-decoration:none;min-height:44px}
 .admin-tabs button[aria-pressed="true"],.admin-tabs button[aria-pressed="true"]:hover{background:var(--deep);color:white}
 .admin-tabs button[aria-pressed="false"]:hover{background:#e3ecf7;color:var(--deep)}
+
+/* ColeFonts — league-led navigation */
+.collection-mark {
+  flex: none; display: inline-grid; place-items: center;
+  width: 44px; height: 44px; border: 1px solid #e1e7ef;
+  border-radius: 10px; background: #fff; color: #1b3963;
+  overflow: hidden;
+}
+.collection-mark img { display:block; width: 39px; height:39px; object-fit:contain; }
+.mark-all { background:#e5f6c7; color:#25401b; border-color:#d3e7aa; }
+.mark-country { background:#e8f2ff; color:#214b91; border-color:#d8e6fa; }
+.mark-club { background:#edf0f7; color:#334765; }
+.mark-licenses { background:#f0f3f8; color:#455670; }
+.league-card-heading { display:flex; align-items:center; gap:12px; min-width:0; }
+.league-card-heading h3 { margin:0; font-size:clamp(21px,2vw,30px); }
+.league-card-heading .collection-mark { width:52px; height:52px; }
+.league-card-heading .collection-mark img { width:45px; height:45px; }
+.quick-league .collection-mark { width:42px; height:42px; }
+.quick-league .collection-mark img { width:36px; height:36px; }
+.directory-team-name {display:flex; align-items:center; gap:10px; min-width:0;}
+.club-grid a .country-flag {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:23px; line-height:1; flex:none; display:inline-grid; place-items:center; width:31px; height:27px;}
+.club-grid a .country-flag svg {grid-column:auto;grid-row:auto;color:#4a617e;}
+
+.menu-dialog {
+  width:min(100%,440px); height:100%; height:100dvh; max-height:100dvh;
+  background:#edf1f6; color:#172033; overflow-y:auto; overflow-x:hidden;
+  box-shadow:-18px 0 64px #0a122f33;
+  overscroll-behavior:contain;
+}
+.menu-dialog::backdrop { background:#0b142b9c; backdrop-filter:blur(3px); }
+.menu-drawer { padding:0; min-height:100%; }
+.menu-top {
+  background:linear-gradient(115deg,#0e1829 10%,#17283f 100%);
+  color:#fff; padding:22px 22px 21px;
+  border-bottom:4px solid #c5f86a; display:flex; align-items:center;
+  justify-content:space-between; gap:16px; position:sticky; top:0; z-index:1;
+  padding-top:max(22px,env(safe-area-inset-top));
+}
+.menu-top .menu-brand { display:block; color:#fff; font-size:20px; line-height:1; margin:0 0 10px; width:fit-content; }
+.menu-heading { font-size:33px; line-height:1.05; color:#fff; letter-spacing:-.045em; }
+.menu-heading:focus { outline:none; }
+.menu-close {
+  display:grid; place-items:center; width:46px; min-height:46px; height:46px;
+  flex:none; border-radius:12px; color:white; background:#ffffff12; border:1px solid #8291a2;
+}
+.menu-close:hover { background:#ffffff26; }
+.menu-top :focus-visible { outline:3px solid #c5f86a; outline-offset:3px; }
+.menu-top .menu-heading:focus-visible { outline:none; }
+.menu-drawer .menu-nav { display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:16px 17px max(20px,env(safe-area-inset-bottom)); font-size:16px; line-height:1.25; }
+.menu-group {display:flex;flex-direction:column;background:#fff;border:1px solid #d7dfe9;border-radius:14px;padding:3px 9px;box-shadow:0 2px 10px #14243b08;}
+.menu-link {
+  min-height:59px; display:flex; align-items:center; gap:12px; padding:7px 6px;
+  color:#18263c; font-weight:750; line-height:1.25;
+  border-bottom:1px solid #e5eaf0; position:relative;
+}
+.menu-link:last-child { border-bottom:none; }
+.menu-link-label { flex:1; min-width:0; font-size:16px; overflow-wrap:break-word; }
+.menu-chevron { color:#64748b; flex:none; }
+.menu-link:hover,.menu-link[aria-current="page"] { color:#1e4ca2; background:#f0f5ff; border-radius:8px; }
+.menu-link[aria-current="page"] .menu-chevron { color:#1e4ca2; }
+.menu-link:focus-visible { outline:2px solid #2454b5; outline-offset:-2px; border-radius:8px; }
+.menu-all .menu-link { color:#182e1b; }
+.menu-all .menu-link:hover,.menu-all .menu-link[aria-current="page"] { background:#f0f8e4; color:#203d18; }
+@media(max-width:380px) {
+  .menu-top {padding-inline:17px;}
+  .menu-drawer .menu-nav {padding-inline:12px;}
+  .menu-link {gap:9px;}
+  .menu-link-label {font-size:15px;}
+  .quick-league .collection-mark {width:33px;height:34px;}
+  .quick-league .collection-mark img {width:29px;height:29px;}
+}

@@ -5,6 +5,7 @@ export const leagueWide = "League-wide";
 export type CollectionRow = {league: LeagueId; name: string; normalized_name: string; enabled: boolean};
 export const collectionKey = (league: string, name: string) => league + ":" + name.trim().toLowerCase();
 export const sameCollection = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const worldCupSeasons = [...Array.from({length:20},(_,i)=>String(2026-i*4)), "1938", "1934", "1930"];
 export const calendarSeasons = Array.from({length: 37}, (_, i) => String(2026-i));
 export async function loadCollections(admin=false): Promise<CollectionRow[]> {
   let query=supabase.from("catalogue_collections").select("league,name,normalized_name,enabled").order("name",{ascending:true});

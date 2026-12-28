@@ -1,7 +1,7 @@
 import { useEffect,useState,type FormEvent } from "react";
 import { Plus, Search, Eye, EyeOff } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { leagues, leagueName, type LeagueId } from "./content";
+import { leagues, leagueName, adminLeagueName, isNationalCollection, type LeagueId } from "./content";
 import { loadCollections, sameCollection, type CollectionRow } from "./catalogue";
 const errorText=(e:unknown)=>e instanceof Error?e.message:typeof e==="object"&&e&&"message" in e?String(e.message):"Request failed.";
 export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
@@ -62,15 +62,15 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
   }
   return <section className="collection-admin">
     <div className="manage-form collection-toolbar">
-      <div><h2>Manage collections</h2><p>Turn any club or country on or off. Hidden collections and their fonts are removed from the public catalogue, while your files, prices and publish settings are kept.</p></div>
-      <label>Category<select aria-label="Collection category" disabled={busy!==null} value={league} onChange={e=>{setLeague(e.target.value as LeagueId);setQuery("");setStatus("all");setNewName("");setLimit(40);setNotice("")}}>{leagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+      <div><h2>Manage collections</h2><p>Turn any club, country or World Cup collection on or off. Hidden collections and their fonts are removed from the public catalogue, while your files, prices and publish settings are kept.</p></div>
+      <label>Category<select aria-label="Collection category" disabled={busy!==null} value={league} onChange={e=>{setLeague(e.target.value as LeagueId);setQuery("");setStatus("all");setNewName("");setLimit(40);setNotice("")}}>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select></label>
       <div className="collection-metrics"><div><strong>{selected.length}</strong><span>Total collections</span></div><div><strong>{visibleCount}</strong><span>Visible</span></div><div><strong>{selected.length-visibleCount}</strong><span>Hidden</span></div></div>
       <div className="collection-bulk"><button className="under" disabled={busy!==null||loading||visibleCount===selected.length} onClick={()=>setCategoryVisibility(true)}>Show all</button><button className="under" disabled={busy!==null||loading||visibleCount===0} onClick={()=>setCategoryVisibility(false)}>Hide all</button></div>
-      <form className="collection-add" onSubmit={add}><label>{league==="country"?"Add national team / country":"Add club or collection"}<input required maxLength={100} placeholder={league==="country"?"Country name":"Club name"} value={newName} onChange={e=>setNewName(e.target.value)}/></label><button className="cta" disabled={busy!==null||loading}><Plus size={18}/> Add collection</button></form>
+      <form className="collection-add" onSubmit={add}><label>{league==="world-cup"?"Add World Cup collection / team":league==="country"?"Add national team / country":"Add club or collection"}<input required maxLength={100} placeholder={isNationalCollection(league)?"Country / collection name":"Club name"} value={newName} onChange={e=>setNewName(e.target.value)}/></label><button className="cta" disabled={busy!==null||loading}><Plus size={18}/> Add collection</button></form>
     </div>
     <div className="manage-list collection-list">
       <h2>{leagueName(league)}</h2>
-      <div className="collection-filters"><div className="admin-search"><Search size={18}/><input type="search" aria-label="Search collections" placeholder={league==="country"?"Search countries…":"Search clubs…"} value={query} onChange={e=>{setQuery(e.target.value);setLimit(40)}}/></div><select aria-label="Filter by visibility" value={status} onChange={e=>{setStatus(e.target.value);setLimit(40)}}><option value="all">All visibility</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select></div>
+      <div className="collection-filters"><div className="admin-search"><Search size={18}/><input type="search" aria-label="Search collections" placeholder={isNationalCollection(league)?"Search countries / teams…":"Search clubs…"} value={query} onChange={e=>{setQuery(e.target.value);setLimit(40)}}/></div><select aria-label="Filter by visibility" value={status} onChange={e=>{setStatus(e.target.value);setLimit(40)}}><option value="all">All visibility</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select></div>
       {notice && <p className="status-note" role="status">{notice}</p>}{error && <p className="demo error" role="alert">{error}</p>}
       {loading?<p>Loading collections…</p>:!filtered.length?<p className="empty-state">No collections match.</p>:<div className="collection-rows">{filtered.slice(0,limit).map(r=><div className="collection-row" key={r.league+":"+r.normalized_name}><div><strong>{r.name}</strong><span className={r.enabled?"visibility-on":"visibility-off"}>{r.enabled?<Eye size={15}/>:<EyeOff size={15}/>} {r.enabled?"Visible":"Hidden"}</span></div><button className="visibility-switch" role="switch" aria-label={r.name+" visibility"} aria-checked={r.enabled} disabled={busy!==null} onClick={()=>toggle(r)}><span/></button></div>)}</div>}
       {filtered.length>limit&&<button className="under directory-more" onClick={()=>setLimit(n=>n+60)}>Show more ({filtered.length-limit} remaining)</button>}

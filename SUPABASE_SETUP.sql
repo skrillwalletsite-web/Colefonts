@@ -164,13 +164,13 @@ using (bucket_id = 'font-files' and exists(select 1 from public.font_catalogue f
 -- Apply after the original V2 admin-security migration. Safe to re-run.
 alter table public.font_catalogue drop constraint if exists font_catalogue_league_check;
 alter table public.font_catalogue add constraint font_catalogue_league_check
-  check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','club'));
+  check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','world-cup','club'));
 alter table public.font_catalogue drop constraint if exists font_catalogue_season_check;
 alter table public.font_catalogue add constraint font_catalogue_season_check
   check (season ~ '^[0-9]{4}(/[0-9]{2})?$');
 
 create table if not exists public.catalogue_collections (
-  league text not null check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','club')),
+  league text not null check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','world-cup','club')),
   name text not null check (char_length(trim(name)) between 1 and 100),
   normalized_name text generated always as (lower(trim(name))) stored,
   enabled boolean not null default true,
@@ -654,4 +654,30 @@ create policy "Public read free published font files" on storage.objects for sel
 using (bucket_id = 'font-files' and exists(select 1 from public.font_catalogue f
 where f.font_path = storage.objects.name and f.published and f.price = 0
 and public.collection_is_enabled(f.league,f.club)));
+-- ColeFonts: add World Cup fonts without renaming or deleting existing club records.
+-- Apply after V2.1 collection visibility setup. This migration is safe to re-run.
+
+
+alter table public.font_catalogue drop constraint if exists font_catalogue_league_check;
+alter table public.font_catalogue add constraint font_catalogue_league_check
+  check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','world-cup','club'));
+
+alter table public.catalogue_collections drop constraint if exists catalogue_collections_league_check;
+alter table public.catalogue_collections add constraint catalogue_collections_league_check
+  check (league in ('premier-league','laliga','serie-a','bundesliga','saudi-pro-league','mls','country','world-cup','club'));
+
+insert into public.catalogue_collections (league,name)
+values ('world-cup','Tournament-wide')
+on conflict (league,normalized_name) do nothing;
+
+-- Use the existing national-team directory. These are available catalogue labels,
+-- not a claim that every team played in each World Cup.
+-- Initial visibility follows the country directory; later settings are independent.
+insert into public.catalogue_collections (league,name,enabled)
+select 'world-cup',name,enabled from public.catalogue_collections
+where league='country'
+on conflict (league,normalized_name) do nothing;
+
+-- Existing permissions, collection visibility policies and font files remain unchanged.
+
 commit;

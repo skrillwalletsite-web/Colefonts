@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, Upload, LogOut, Pencil, Archive, Search } from "lucide-react";
 import { supabase } from "./supabaseClient";
-import { seasons, calendarSeasons, leagueWide, coverUrl, loadCollections, sameCollection, type FontRow, type CollectionRow } from "./catalogue";
+import { seasons, calendarSeasons, worldCupSeasons, leagueWide, coverUrl, loadCollections, sameCollection, type FontRow, type CollectionRow } from "./catalogue";
 import { CollectionAdmin } from "./CollectionAdmin";
-import { leagues, leagueName, type LeagueId } from "./content";
+import { leagues, publicLeagues, isNationalCollection, adminLeagueName, leagueName, type LeagueId } from "./content";
 import { JerseyAdmin } from "./Admin";
 
 const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", price:"0", published:false};
@@ -58,9 +58,9 @@ export function CatalogueAdmin({back,onChanged}: {back: () => void;onChanged:()=
     {notice && <p className="demo error" role="alert">{notice}</p>}
   </div></section>;
   return <section className="page admin"><div className="row admin-top"><button onClick={back}><ArrowLeft/> Store</button><button className="under" onClick={logout}><LogOut size={17}/> Sign out</button></div>
-    <h1>Manage ColeFonts</h1><p className="lede">Upload fonts by league, club, country and season. Manage collection visibility before publishing to your storefront.</p>
+    <h1>Manage ColeFonts</h1><p className="lede">Upload fonts by league, club, country, World Cup and year. Manage collection visibility before publishing to your storefront.</p>
     {notice && <p role="alert">{notice}</p>}
-    <div className="filters admin-tabs"><button aria-pressed={tab==="catalogue"} onClick={()=>setTab("catalogue")}>Font catalogue</button><button aria-pressed={tab==="collections"} onClick={()=>setTab("collections")}>Clubs & countries</button><button aria-pressed={tab==="jerseys"} onClick={()=>setTab("jerseys")}>Existing jersey photos</button></div>
+    <div className="filters admin-tabs"><button aria-pressed={tab==="catalogue"} onClick={()=>setTab("catalogue")}>Font catalogue</button><button aria-pressed={tab==="collections"} onClick={()=>setTab("collections")}>Collections</button><button aria-pressed={tab==="jerseys"} onClick={()=>setTab("jerseys")}>Existing jersey photos</button></div>
     {tab==="catalogue"? <ManageFonts onChanged={onChanged}/> : tab==="collections" ? <CollectionAdmin onChanged={onChanged}/> : <JerseyAdmin back={back}/>}
   </section>
 }
@@ -90,6 +90,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   async function save(e: FormEvent) {
     e.preventDefault();setError("");setMessage("");
     if(loading || !collections.length){setError("Collection setup must load before saving.");return;}
+    if(form.league==="world-cup"&&!collections.some(c=>c.league==="world-cup")) {setError("Run WORLD_CUP_SETUP.sql in Supabase before uploading World Cup fonts.");return;}
     if(!form.name.trim() || !form.club.trim()) {setError("Name and collection are required.");return;}
     if(!editing && !font) {setError("Choose an actual font file.");return;}
     if(font && (!allowed.test(font.name) || font.size > 10*1024*1024 || font.size === 0)) {setError("Use a TTF, OTF, WOFF or WOFF2 file up to 10 MB.");return;}
@@ -131,16 +132,17 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   const clubChoices=collections.filter(c=>c.league===form.league);
   const match=clubChoices.find(c=>sameCollection(c.name,form.club));
   const isCustomClub=customClub||(!match&&Boolean(form.club)&&form.club!==leagueWide);
-  const calendar=form.league==="country"||form.league==="mls";
+  const calendar=isNationalCollection(form.league)||form.league==="mls";
+  const yearSuggestions=form.league==="world-cup"?worldCupSeasons:calendar?calendarSeasons:seasons;
   return <div className="manage-layout">
     <form id="catalogue-form" className="manage-form" onSubmit={save}>
       <div className="row"><h2>{editing?"Edit font":"Upload font"}</h2>{editing && <button type="button" className="under" onClick={reset}>New font <Plus size={16}/></button>}</div>
       <label>Font name<input required maxLength={120} value={form.name} placeholder="e.g. Madrid European 2017/18" onChange={e=>patch({name:e.target.value})}/></label>
-      <label>Category<select aria-label="Upload league" value={form.league} onChange={e=>{const league=e.target.value as LeagueId;setCustomClub(false);patch({league,club:league==="country"?"":leagueWide,season:league==="country"||league==="mls"?calendarSeasons[0]:seasons[0]})}}>{leagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-      <label>{form.league==="country"?"Country / national team":"Club / collection"}<select aria-label="Upload club" value={isCustomClub?"__custom":match?.name||""} onChange={e=>{setCustomClub(e.target.value==="__custom");patch({club:e.target.value==="__custom"?"":e.target.value})}}><option value="">Select collection</option>{clubChoices.map(c=><option key={c.normalized_name} value={c.name}>{c.name}{c.enabled?"":" (Hidden)"}</option>)}<option value="__custom">Add custom {form.league==="country"?"country / team":"club"}</option></select></label>
+      <label>Category<select aria-label="Upload league" value={form.league} onChange={e=>{const league=e.target.value as LeagueId;setCustomClub(false);patch({league,club:league==="world-cup"?"Tournament-wide":league==="country"?"":leagueWide,season:isNationalCollection(league)||league==="mls"?calendarSeasons[0]:seasons[0]})}}>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}{form.league==="club"&&<option value="club">Club Fonts (legacy)</option>}</select></label>
+      <label>{form.league==="world-cup"?"World Cup collection / national team":form.league==="country"?"Country / national team":"Club / collection"}<select aria-label="Upload club" value={isCustomClub?"__custom":match?.name||""} onChange={e=>{setCustomClub(e.target.value==="__custom");patch({club:e.target.value==="__custom"?"":e.target.value})}}><option value="">Select collection</option>{clubChoices.map(c=><option key={c.normalized_name} value={c.name}>{c.name}{c.enabled?"":" (Hidden)"}</option>)}<option value="__custom">Add custom {isNationalCollection(form.league)?"country / team":"club"}</option></select></label>
       {isCustomClub && <label>Custom collection name<input required maxLength={100} value={form.club} onChange={e=>patch({club:e.target.value})}/></label>}
       {match&&!match.enabled&&<p className="sample-note">This collection is hidden. Publishing the font will not make it visible until you enable the collection.</p>}
-      <label>Year / season<input aria-label="Upload season" required list="seasons" pattern="[0-9]{4}(/[0-9]{2})?" placeholder={calendar?"2026":"2025/26"} value={form.season} onChange={e=>patch({season:e.target.value})}/><datalist id="seasons">{(calendar?calendarSeasons:seasons).map(y=><option key={y} value={y}/>)}</datalist></label>
+      <label>Year / season<input aria-label="Upload season" required list="seasons" pattern="[0-9]{4}(/[0-9]{2})?" placeholder={calendar?"2026":"2025/26"} value={form.season} onChange={e=>patch({season:e.target.value})}/><datalist id="seasons">{yearSuggestions.map(y=><option key={y} value={y}/>)}</datalist></label>
       <label>Description<textarea rows={3} maxLength={5000} value={form.description} onChange={e=>patch({description:e.target.value})}/></label>
       <label>Price (USD — 0 for free)<input type="number" min="0" step=".01" required value={form.price} onChange={e=>patch({price:e.target.value})}/></label>
       <label>Font file (TTF, OTF, WOFF, WOFF2){editing && <span className="field-note">Leave blank to keep existing file</span>}<input key={"font-"+formVersion} type="file" accept=".ttf,.otf,.woff,.woff2" onChange={e=>setFont(e.target.files?.[0]||null)}/>{font && <span className="field-note">{font.name}</span>}</label>
@@ -153,7 +155,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-      <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select>
+      <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
         {r.cover_path && <img src={coverUrl(r.cover_path)} alt=""/>}
         <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price}</span></div>

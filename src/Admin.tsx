@@ -23,11 +23,11 @@ async function loadJerseys(): Promise<JerseyRow[]> {
   return data ?? [];
 }
 
-export function Admin({ back }: { back: () => void }) {
+export function JerseyAdmin({ back }: { back: () => void }) {
   const [rows, setRows] = useState<JerseyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState<number | null>(null);
+  const [saving, setSaving] = useState<number | string | null>(null);
 
   const refresh = () => {
     setLoading(true);
@@ -42,45 +42,34 @@ export function Admin({ back }: { back: () => void }) {
   useEffect(refresh, []);
 
   const replace = async (f: Font, club: string, season: string, file: File) => {
-    setSaving(f.id);
-    setError("");
+    if (typeof f.id !== "number") return;
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024) { setError("Choose a JPG, PNG or WebP image up to 5 MB."); return; }
+    setSaving(f.id);setError("");
+    const path = "font-"+f.id+"-"+crypto.randomUUID()+"."+file.name.split(".").pop()?.toLowerCase();
+    let uploaded=false, committed=false;
     try {
-      const path = `font-${f.id}-${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-      const up = await supabase.storage
-        .from("jerseys")
-        .upload(path, file, { upsert: false });
-      if (up.error) throw up.error;
-      // one jersey per font: remove the previous row for this font
-      const old = rows.find((r) => r.font_id === f.id);
-      if (old) {
-        await supabase.storage.from("jerseys").remove([old.image_path]);
-        await supabase.from("jerseys").delete().eq("id", old.id);
-      }
-      const ins = await supabase
-        .from("jerseys")
-        .insert({ font_id: f.id, club, season, image_path: path });
-      if (ins.error) throw ins.error;
+      const up=await supabase.storage.from("jerseys").upload(path,file,{upsert:false});
+      if(up.error) throw up.error;
+      uploaded=true;
+      const old=rows.find(r=>r.font_id===f.id);
+      const values={font_id:f.id,club,season,image_path:path};
+      const res=old?await supabase.from("jerseys").update(values).eq("id",old.id).select("id").single():await supabase.from("jerseys").insert(values).select("id").single();
+      if(res.error) throw res.error;
+      committed=true;
+      if(old) await supabase.storage.from("jerseys").remove([old.image_path]);
       refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed.");
-    } finally {
-      setSaving(null);
-    }
+    }catch(e){if(uploaded&&!committed)await supabase.storage.from("jerseys").remove([path]);setError(e instanceof Error?e.message:"Upload failed.");}
+    finally{setSaving(null);}
   };
-
-  const remove = async (row: JerseyRow) => {
-    setSaving(row.font_id);
-    setError("");
-    try {
+  const remove = async(row:JerseyRow)=>{
+    if(!confirm("Remove this jersey photo?"))return;
+    setSaving(row.font_id);setError("");
+    try{
+      const del=await supabase.from("jerseys").delete().eq("id",row.id).select("id").single();
+      if(del.error)throw del.error;
       await supabase.storage.from("jerseys").remove([row.image_path]);
-      const del = await supabase.from("jerseys").delete().eq("id", row.id);
-      if (del.error) throw del.error;
       refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed.");
-    } finally {
-      setSaving(null);
-    }
+    }catch(e){setError(e instanceof Error?e.message:"Delete failed.");}finally{setSaving(null);}
   };
 
   return (
@@ -189,7 +178,7 @@ function AdminCard({
         Jersey photo
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           onChange={(e) => pick(e.target.files?.[0] ?? null)}
         />
       </label>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef, createContext, useContext, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -16,17 +16,17 @@ import {
   fonts,
   leagues,
   licenses,
-  reviews,
-  findFont,
   fontLink,
   leagueName,
   shop,
   type Font,
   type LeagueId,
-  type License,
 } from "./content";
 import { Jersey } from "./Jersey";
-import { Admin, publicUrl, loadJerseys, type JerseyRow } from "./Admin";
+import { publicUrl, loadJerseys, type JerseyRow } from "./Admin";
+import { CatalogueAdmin } from "./CatalogueAdmin";
+import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
+import "@fontsource-variable/dm-sans";
 import "@fontsource/anton";
 import "@fontsource-variable/oswald";
 import "@fontsource/bebas-neue";
@@ -36,17 +36,18 @@ import "@fontsource/saira-condensed";
 import "@fontsource/rajdhani";
 import "@fontsource/chakra-petch";
 
-type Line = { fontId: number; licenseId: number; qty: number };
+type Line = { fontId: number | string; licenseId: number; qty: number };
 type Add = (font: Font, licenseId: number, qty?: number) => void;
 type Uploads = Record<number, JerseyRow>;
 
 const applyUploads =
   (uploads: Uploads) =>
   (f: Font): Font => {
-    const row = uploads[f.id];
+    const row = typeof f.id === "number" ? uploads[f.id] : undefined;
     if (!row) return f;
     return {
       ...f,
+      club:clubLabel(f),
       jersey: {
         ...f.jersey,
         club: row.club,
@@ -56,22 +57,23 @@ const applyUploads =
     };
   };
 
-const product = (id: number) => findFont(id);
-const linePrice = (l: Line) =>
-  l.licenseId === 0 ? 0 : product(l.fontId).price * l.qty;
-
+const Catalogue = createContext<Font[]>([]);
+const Collections = createContext<CollectionRow[]>([]);
+const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId)?.price || 0)*l.qty;
+const leagueLink = (league: string, club?: string) => "#fonts?" + new URLSearchParams({league, ...(club ? {club} : {})}).toString();
 const links = (
   <>
     <a href="#fonts">All Fonts</a>
+    <a href={leagueLink("premier-league")}>Premier League</a>
+    <a href={leagueLink("laliga")}>LaLiga</a>
     <a href="#leagues">Leagues</a>
+    <a href={leagueLink("country")}>Country Fonts</a>
     <a href="#licenses">Licensing</a>
-    <a href="#about">Our Story</a>
+    
   </>
 );
 const logo = (
-  <a href="#home" className="logo">
-    Cole<span>Fonts</span>
-  </a>
+  <a href="#home" className="logo">COLE<span>FONTS</span></a>
 );
 const browse = (
   <a className="cta" href="#fonts">
@@ -132,251 +134,130 @@ function TypeTester({ f }: { f: Font }) {
   );
 }
 
-function FontCard({
-  f,
-  add,
-}: {
-  f: Font;
-  add: Add;
-}) {
-  return (
-    <article>
-      <a href={fontLink(f)}>
-        <Jersey f={f} small />
-        <small>{f.style}</small>
-        <div className="row">
-          <h3>{f.name}</h3>
-          <b>{f.free ? "Free" : "$" + f.price}</b>
-        </div>
-        <p>{leagueName(f.league)}</p>
-      </a>
-      <a className="quick" href={fontLink(f)}>
-        View & download <ArrowRight size={17} />
-      </a>
-    </article>
-  );
+function FontCard({f}: {f: Font; add?: Add}) {
+  return <article className="font-card">
+    <a href={fontLink(f)} className="font-card-link">
+      <div className="font-art">
+        {f.jersey.image ? <img src={f.jersey.image} alt={f.name + " font preview"} loading="lazy"/> : f.sourcePath ? <div className="uploaded-placeholder"><Shirt size={48}/><span>View font details</span></div> : <Jersey f={f} small/>}
+        <span className="price-tag">{f.sourcePath ? (f.free ? "Free" : "Premium") : "Sample"}</span>
+      </div>
+      <div className="font-card-info">
+        <small>{leagueName(f.league)} · {seasonLabel(f)}</small>
+        <h3>{f.name}</h3><p>{clubLabel(f)}</p>
+        <div className="row card-bottom"><b>{f.free ? "Free download" : "$" + f.price.toFixed(2)}</b><span>View font <ArrowRight size={17}/></span></div>
+      </div>
+    </a>
+  </article>;
 }
-
-function Detail({ f, add }: { f: Font; add: Add }) {
-  const [licenseId, pick] = useState(0);
-  const [qty, set] = useState(1);
-  const [got, setGot] = useState(false);
-  const price = licenseId === 0 ? 0 : f.price * qty;
-  const download = () => {
-    const a = document.createElement("a");
-    a.href = f.file;
-    a.download = f.name.toLowerCase().replaceAll(" ", "-") + ".woff2";
-    a.click();
-    setGot(true);
-  };
-  return (
-    <section className="page">
-      <a className="back" href="#fonts">
-        <ArrowLeft /> All fonts
-      </a>
-      <div className="split">
-        <div>
-          {f.jersey.image ? (
-            <div className="jersey-photo">
-              <img src={f.jersey.image} alt={f.jersey.club + " " + f.jersey.season} />
-              <div className="jersey-overlay" style={{ fontFamily: f.stack }}>
-                <div className="jersey-name">COLE</div>
-                <div className="jersey-number">27</div>
-              </div>
-              <div className="jersey-tag">
-                {f.jersey.club} · {f.jersey.season}
-              </div>
-            </div>
-          ) : (
-            <Jersey f={f} />
-          )}
-          <TypeTester f={f} />
-        </div>
-        <div>
-          <small>{f.style} · {leagueName(f.league)}</small>
-          <h1>{f.name}</h1>
-          <b>
-            {f.free
-              ? "Free · Personal licence"
-              : "$" + f.price + " · Commercial licence"}
-          </b>
-          <p>{f.description}</p>
-          <p className="weights">{f.weights}</p>
-          <label>
-            Licence
-            <select
-              value={licenseId}
-              onChange={(e) => pick(Number(e.target.value))}
-            >
-              {licenses.map((l: License) => (
-                <option key={l.id} value={l.id}>
-                  {l.name} — {l.id === 0 ? "Free" : "$" + f.price}
-                </option>
-              ))}
-            </select>
-          </label>
-          {licenseId === 1 && (
-            <div className="row qty-row">
-              <span>Seats</span>
-              <Stepper qty={qty} set={set} />
-            </div>
-          )}
-          <div className="row">
-            <button className="cta" onClick={() => add(f, licenseId, qty)}>
-              {licenseId === 0 ? "Get it free" : "Buy licence · $" + price}
-              <ArrowRight />
-            </button>
-          </div>
-          <button className="under dl" onClick={download}>
-            <Download size={16} /> Download font file{got ? " — done!" : ""}
-          </button>
-          <details>
-            <summary>What's included</summary>
-            One .woff2 font file, installable on Mac and Windows. The free
-            version ships with the personal licence; commercial use needs the
-            paid licence. Instant download, no subscription.
-          </details>
-        </div>
-      </div>
-      <div className="kit-note">
-        <Shirt size={20} />
-        <p>
-          Shown as <b>COLE 27</b> on the {f.jersey.club} {f.jersey.season} —{" "}
-          {f.jersey.club === "Arsenal"
-            ? "red body, white sleeves and burgundy trim"
-            : f.jersey.club === "Barcelona"
-              ? "blaugrana stripes with gold numbers"
-              : f.jersey.club === "Bayern München"
-                ? "red pinstripes with white and gold trim"
-                : f.jersey.club === "Inter Milan"
-                  ? "black and blue stripes with gold numbers"
-                  : f.jersey.club === "Al Hilal"
-                    ? "intense royal blue with silver detailing"
-                    : "this season's home colours"}
-          .
-        </p>
-      </div>
-      <div className="feedback">
-        <h2>What designers say</h2>
-        {reviews
-          .filter((r) => r[2] === f.id)
-          .map(([name, font, , text]) => (
-            <figure className="review" key={name}>
-              <small>★★★★★ · {font}</small>
-              <blockquote>“{text}”</blockquote>
-              <b>{name}</b>
-            </figure>
-          ))}
-        {!reviews.some((r) => r[2] === f.id) && (
-          <p>No reviews yet for this font.</p>
-        )}
-      </div>
-      <div className="heading">
-        <h2>More matchday fonts</h2>
-      </div>
-      <div className="grid">
-        {fonts
-          .filter((x) => x.id !== f.id)
-          .slice(0, 3)
-          .map((x) => (
-            <FontCard f={x} add={add} key={x.id} />
-          ))}
-      </div>
-    </section>
-  );
+function usePreviewFont(f: Font) {
+  const [stack,setStack] = useState(f.stack);
+  const [previewStatus,setPreviewStatus]=useState<"ready"|"loading"|"unavailable">(!f.sourcePath?"ready":f.free?"loading":"unavailable");
+  useEffect(()=>{
+    setStack(f.stack);
+    setPreviewStatus(!f.sourcePath?"ready":f.free?"loading":"unavailable");
+    if(!f.sourcePath || !f.free) return;
+    let active=true; let face:FontFace|undefined;
+    void (async()=>{try {
+      const url=await getFreeFile(f);
+      face=new FontFace("ColeUploaded"+String(f.id).replaceAll("-",""), "url("+JSON.stringify(url)+")");
+      await face.load();
+      if(active) {document.fonts.add(face);setStack(face.family);setPreviewStatus("ready");}
+    }catch{if(active)setPreviewStatus("unavailable");}})();
+    return ()=>{active=false;if(face)document.fonts.delete(face);};
+  },[f.id,f.sourcePath,f.free,f.stack]);
+  return {stack,previewStatus};
 }
-
-function Listing({ add, uploads }: { add: Add; uploads: Uploads }) {
-  const [league, set] = useState<LeagueId | "all">("all");
-  const [price, setPrice] = useState("All");
-  const shown = fonts
-    .filter(
-      (f) =>
-        (league === "all" || f.league === league) &&
-        (price === "All" ||
-          (price === "Free" && f.free) ||
-          (price === "Paid" && !f.free)),
-    )
-    .map(applyUploads(uploads));
-  return (
-    <section className="page">
-      <h1>All fonts</h1>
-      <p className="lede">
-        Every font is drawn for football and shown on a real 2026/27 kit.
-        Download the free ones instantly; paid fonts come with a commercial
-        licence.
-      </p>
-      <div className="filters row">
-        <div>
-          <button
-            aria-pressed={league === "all"}
-            onClick={() => set("all")}
-          >
-            All leagues
-          </button>
-          {leagues.map((l) => (
-            <button
-              key={l.id}
-              aria-pressed={league === l.id}
-              onClick={() => set(l.id)}
-            >
-              {l.name}
-            </button>
-          ))}
-        </div>
-        <div>
-          {["All", "Free", "Paid"].map((r) => (
-            <button
-              key={r}
-              aria-pressed={price === r}
-              onClick={() => setPrice(r)}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid">
-        {shown.map((f) => (
-          <FontCard f={f} add={add} key={f.id} />
-        ))}
-      </div>
-      {!shown.length && <p>Nothing here yet.</p>}
-    </section>
-  );
+function Detail({f,add}: {f:Font;add:Add}) {
+  const catalog = useContext(Catalogue);
+  const [name,setName]=useState("COLE");
+  const [number,setNumber]=useState("27");
+  const [notice,setNotice]=useState("");
+  const [busy,setBusy]=useState(false);
+  const {stack,previewStatus}=usePreviewFont(f);
+  const live=previewStatus==="ready";
+  async function download() {
+    setBusy(true);setNotice("");
+    try {
+      const url=await getFreeFile(f);
+      // Fetch into a Blob so cross-origin links download rather than navigate.
+      const response=await fetch(url);
+      if(!response.ok) throw new Error("Download unavailable. Please try again.");
+      const blob=await response.blob();
+      const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;
+      a.download=f.name.replace(/[^a-zA-Z0-9 _-]/g,"").replaceAll(" ","-")+"."+(f.sourcePath||f.file).split(".").pop();
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),10000);setNotice("Download started.");
+    } catch(e){setNotice(e instanceof Error?e.message:"Download failed.");}finally{setBusy(false);}
+  }
+  return <section className="page detail-page">
+    <a href={leagueLink(f.league)} className="back"><ArrowLeft/> {leagueName(f.league)}</a>
+    <div className="split detail-split"><div>
+      {f.jersey.image ? <div className="jersey-photo"><img src={f.jersey.image} alt={f.name+" preview"}/></div> : <div className="detail-art">{live?<Jersey f={{...f,stack}}/>:<div className="uploaded-placeholder"><Shirt size={50}/><span>{previewStatus==="loading"?"Loading font preview…":"Preview unavailable"}</span></div>}</div>}
+      {live && <> <TypeTester f={{...f,stack}}/><div className="custom-kit"><div><label>Player name<input maxLength={20} value={name} onChange={e=>setName(e.target.value)}/></label><label>Squad number<input maxLength={3} inputMode="numeric" value={number} onChange={e=>setNumber(e.target.value.replace(/[^0-9]/g,""))}/></label></div><div className="custom-print" style={{fontFamily:stack}}><span>{name||"PLAYER"}</span><strong>{number||"00"}</strong></div></div></>}
+    </div><div>
+      <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}</small>
+      <h1>{f.name}</h1><h2 className="detail-price">{f.free?"Free":"$"+f.price.toFixed(2)}</h2>
+      <p>{f.description}</p><p className="weights">{f.weights}</p>
+      {!f.sourcePath && <p className="sample-note">Built-in sample typeface; not an official club or league font. Actual uploaded fonts appear under their own collection.</p>}
+      {f.free ? <button className="cta" disabled={busy} onClick={download}><Download size={20}/>{busy?"Preparing…":"Download font"}</button> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
+      {notice && <p role="status">{notice}</p>}
+      <details><summary>Font details</summary><p>{clubLabel(f)} · {seasonLabel(f)}. Only use files according to the applicable font licence.</p></details>
+    </div></div>
+    <div className="heading"><h2>More football fonts</h2></div><div className="grid">{catalog.filter(x=>x.id!==f.id).slice(0,4).map(x=><FontCard key={x.id} f={x}/>)}</div>
+  </section>
 }
-
-function Leagues({ add, uploads }: { add: Add; uploads: Uploads }) {
-  return (
-    <section className="page">
-      <h1>Leagues</h1>
-      <p className="lede">
-        Each league font is showcased on the latest home kit of that league's
-        most iconic club, wearing the number COLE 27.
-      </p>
-      {leagues.map((l) => {
-        const items = fonts
-          .filter((f) => f.league === l.id)
-          .map(applyUploads(uploads));
-        if (!items.length) return null;
-        return (
-          <div key={l.id} className="league-block">
-            <div className="heading">
-              <h2>{l.name}</h2>
-              <p>{l.note}</p>
-            </div>
-            <div className="grid">
-              {items.map((f) => (
-                <FontCard f={f} add={add} key={f.id} />
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
+function Listing({page}: {page:string}) {
+  const catalog=useContext(Catalogue);
+  const collections=useContext(Collections);
+  const params=new URLSearchParams(page.split("?")[1]||"");
+  const requestedLeague=params.get("league");
+  const initial=leagues.some(l=>l.id===requestedLeague)?requestedLeague!:"all";
+  const [league,setLeague]=useState(initial);
+  const [club,setClub]=useState(params.get("club")||"all");
+  const [season,setSeason]=useState("all");
+  const [query,setQuery]=useState(params.get("q")||"");
+  const [price,setPrice]=useState("all");
+  const clubOptions=Array.from(new Set(collections.filter(c=>league==="all"||c.league===league).map(c=>c.name))).sort((a,b)=>a.localeCompare(b));
+  const hiddenClub=club!=="all"&&!clubOptions.some(c=>sameCollection(c,club));
+  const seasonOptions=Array.from(new Set(catalog.filter(f=>league==="all"||f.league===league).map(seasonLabel).filter(Boolean))).sort().reverse();
+  const shown=catalog.filter(f=>(league==="all"||f.league===league)&&(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(price==="free"?f.free:!f.free))&&matchesFont(f,query));
+  return <section className="page catalogue-page">
+    <div className="catalogue-heading"><small>Football typography</small><h1>{league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1><p className="lede">Find your next nameset by club, country, font name or year.</p></div>
+    <div className="catalogue-search"><Search size={22}/><input type="search" aria-label="Search by font name, club, country or year" placeholder="Search — e.g. Argentina 2022, Arsenal 2024" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+    <div className="catalogue-filters">
+      <label>Category<select aria-label="League" value={league} onChange={e=>{setLeague(e.target.value);setClub("all");setSeason("all");}}><option value="all">All categories</option>{leagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+      <label>{league==="country"?"Country":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>setClub(e.target.value)}><option value="all">{league==="country"?"All countries":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+      <label>Year / season<select aria-label="Season" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">All seasons</option>{seasonOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+      <label>Price<select aria-label="Price" value={price} onChange={e=>setPrice(e.target.value)}><option value="all">All prices</option><option value="free">Free</option><option value="paid">Premium</option></select></label>
+    </div>
+    <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");setLeague("all");setClub("all");setSeason("all");setPrice("all");}}>Clear filters</button></div>
+    {hiddenClub ? <div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub("all")}>Browse available collections</button></div> : shown.length ? <div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div> : <div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New club collections will appear as fonts are published.</p><button className="cta" onClick={()=>{setQuery("");setClub("all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
+    {league!=="all" && <ClubDirectory key={league} league={league}/>}
+  </section>
 }
-
+function ClubDirectory({league}: {league:string}) {
+  const catalog=useContext(Catalogue);
+  const collections=useContext(Collections);
+  const [query,setQuery]=useState("");
+  const [limit,setLimit]=useState(24);
+  const country=league==="country";
+  const names=collections.filter(c=>c.league===league).map(c=>c.name).sort((a,b)=>a.localeCompare(b));
+  const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const filtered=names.filter(c=>norm(c).includes(norm(query.trim())));
+  return <div className="club-directory">
+    <div className="row heading"><div><h2>{country?"National team collections":leagueName(league as LeagueId)+" collections"}</h2><p>{names.length} available {country?"countries and national teams":"club and league collections"}.</p></div></div>
+    <div className="catalogue-search directory-search"><Search size={20}/><input type="search" aria-label={country?"Find a country":"Find a club"} placeholder={country?"Find a country…":"Find a club…"} value={query} onChange={e=>{setQuery(e.target.value);setLimit(24)}}/></div>
+    <div className="club-grid">{filtered.slice(0,limit).map(c=>{
+      const n=catalog.filter(f=>f.league===league&&sameCollection(clubLabel(f),c)).length;
+      return <a key={c} href={leagueLink(league,c)}><span>{c}</span><small>{n? n+" font"+(n===1?"":"s"):"Coming soon"}</small><ArrowRight size={16}/></a>;
+    })}</div>
+    {!filtered.length && <p className="empty-state">No available collections match your search.</p>}
+    {filtered.length>limit && <button className="under directory-more" onClick={()=>setLimit(n=>n+48)}>Show more ({filtered.length-limit} remaining)</button>}
+  </div>;
+}
+function Leagues() {
+  const collections=useContext(Collections);
+  return <section className="page"><h1>Leagues & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{leagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><h3>{l.name}</h3><p>{l.note}</p><span>{collections.filter(c=>c.league===l.id).length} collections</span><ArrowRight/></a>)}</div></section>
+}
 function Basket({
   lines,
   change,
@@ -384,7 +265,8 @@ function Basket({
   lines: Line[];
   change?: (i: number, n: number) => void;
 }) {
-  const total = lines.reduce((s, l) => s + linePrice(l), 0);
+  const catalog = useContext(Catalogue);
+  const total = lines.reduce((s, l) => s + linePrice(l, catalog), 0);
   if (!lines.length)
     return (
       <>
@@ -395,7 +277,8 @@ function Basket({
   return (
     <>
       {lines.map((l, i) => {
-        const f = product(l.fontId);
+        const f = catalog.find(f=>f.id===l.fontId);
+        if(!f) return null;
         const lic = licenses.find((x) => x.id === l.licenseId)!;
         return (
           <div className="line" key={l.fontId + "-" + l.licenseId}>
@@ -415,7 +298,7 @@ function Basket({
               )}
             </div>
             <div>
-              <b>{linePrice(l) ? "$" + linePrice(l) : "Free"}</b>
+              <b>{linePrice(l,catalog) ? "$" + linePrice(l,catalog) : "Free"}</b>
               {change && (
                 <button className="under" onClick={() => change(i, 0)}>
                   Remove
@@ -437,137 +320,15 @@ function Basket({
   );
 }
 
-function Checkout({ lines, clear }: { lines: Line[]; clear: () => void }) {
-  const [done, set] = useState(false);
-  const total = lines.reduce((s, l) => s + linePrice(l), 0);
-  const paid = lines.some((l) => l.licenseId === 1);
-  if (done)
-    return (
-      <section className="page order">
-        <h1>Thank you!</h1>
-        <p>
-          {paid
-            ? "Demo complete. No payment was taken. In the live store your downloads and receipt would be emailed now."
-            : "Your free downloads are ready. In the live store you'd also get an email copy."}
-        </p>
-        <div className="downloads">
-          {lines.map((l) => {
-            const f = product(l.fontId);
-            return (
-              <a
-                className="line dl-line"
-                href={f.file}
-                download
-                key={l.fontId}
-              >
-                <Download />
-                <span>{f.name} — font file (.woff2)</span>
-                <ArrowRight />
-              </a>
-            );
-          })}
-        </div>
-        {browse}
-      </section>
-    );
-  return (
-    <section className="page order">
-      <h1>Checkout</h1>
-      {!lines.length ? (
-        <>
-          <p>Your cart is empty.</p>
-          {browse}
-        </>
-      ) : (
-        <div className="split checkout">
-          <div>
-            <h2>Your order</h2>
-            <Basket lines={lines} />
-            <button
-              className="under"
-              type="button"
-              onClick={() => (location.hash = "#fonts")}
-            >
-              Continue browsing
-            </button>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              // In the live store, run payment and email the receipt + downloads here.
-              clear();
-              set(true);
-              window.scrollTo(0, 0);
-            }}
-          >
-            <h2>{paid ? "Delivery details" : "Where to send your fonts"}</h2>
-            <p className="demo">
-              {paid
-                ? "Demo store — no payment is taken. Use sample details."
-                : "Demo store — just an email and your downloads are ready."}
-            </p>
-            <label>
-              Email
-              <input required type="email" placeholder="you@example.com" />
-            </label>
-            {paid && (
-              <>
-                <label>
-                  Full name
-                  <input required type="text" />
-                </label>
-                <p className="order-note">
-                  <Trophy size={17} /> Paid licence covers commercial use
-                  forever. No subscription.
-                </p>
-              </>
-            )}
-            <p className="row total-row">
-              To pay <b>{total ? "$" + total : "Free"}</b>
-            </p>
-            <button className="cta">
-              {paid ? "Place demo order" : "Get free fonts"} <ArrowRight />
-            </button>
-          </form>
-        </div>
-      )}
-    </section>
-  );
+function Checkout({lines}: {lines:Line[]}) {
+  return <section className="page order"><h1>Checkout</h1><div className="split checkout"><div><h2>Your order</h2><Basket lines={lines}/></div><div><h2>Payments coming soon</h2><p>Checkout is currently in preview. No payment or commercial licence will be issued. Free fonts can be downloaded directly from their font page.</p>{browse}</div></div></section>
 }
-
 function Find() {
-  const [query, set] = useState("");
-  const q = query.trim().toLowerCase();
-  const results = fonts.filter((f) =>
-    [f.name, f.style, f.description, leagueName(f.league), f.jersey.club]
-      .join(" ")
-      .toLowerCase()
-      .includes(q),
-  );
-  return (
-    <>
-      <input
-        autoFocus
-        type="search"
-        aria-label="Search fonts"
-        placeholder="Font, league or club"
-        value={query}
-        onChange={(e) => set(e.target.value)}
-      />
-      {results.map((f) => (
-        <a className="line" href={fontLink(f)} key={f.id}>
-          <span className="glyph chip" style={{ fontFamily: f.stack }}>
-            27
-          </span>
-          {f.name}
-          <ArrowRight />
-        </a>
-      ))}
-      {!results.length && <p>No fonts found. Try “Arsenal”.</p>}
-    </>
-  );
+  const [query,set]=useState("");
+  const catalog=useContext(Catalogue);
+  const results=catalog.filter(f=>matchesFont(f,query));
+  return <><input autoFocus aria-label="Search fonts by name, club or year" type="search" placeholder="Font name, club or season" value={query} onChange={e=>set(e.target.value)}/>{results.map(f=><a className="line search-result" href={fontLink(f)} key={f.id}><span className="glyph chip">27</span><div><b>{f.name}</b><p>{clubLabel(f)} · {seasonLabel(f)}</p></div><ArrowRight/></a>)}{!results.length&&<p>No fonts found.</p>}</>
 }
-
 function Drawer({
   title,
   close,
@@ -628,12 +389,12 @@ function Footer({ open }: { open: (s: string) => void }) {
       </div>
       <div>
         <h3>New releases</h3>
-        <p>One email when a new font drops. No spam, ever.</p>
+        <p>Newsletter signup is in preview and will be available at launch.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             e.currentTarget.reset();
-            alert("Thanks — you're on the list. (Demo only.)");
+            alert("Newsletter preview only. No subscription was created.");
           }}
         >
           <input type="email" required placeholder="Email address" />
@@ -647,102 +408,46 @@ function Footer({ open }: { open: (s: string) => void }) {
 }
 
 function Hero() {
-  return (
-    <section className="hero">
-      <div className="copy">
-        <small>
-          <Trophy /> Matchday fonts
-        </small>
-        <h1>
-          Premier League
-          <br />
-          style, for free.
-        </h1>
-        <p>{shop.tagline}</p>
-        <div className="cta-row">
-          <a className="cta" href="#font/premier-style">
-            Get Premier Style <ArrowRight />
-          </a>
-          <a className="cta ghost" href="#fonts">
-            See all fonts
-          </a>
-        </div>
-      </div>
-      <div className="scene" aria-hidden="true">
-        <Jersey f={fonts[0]} />
-        <div className="scene-note">
-          <Shirt size={16} /> Arsenal 2026/27
-        </div>
-      </div>
-    </section>
-  );
+  return <section className="hero"><div className="copy"><small>Football fonts & namesets</small><h1>Give the game<br/>your <em>type.</em></h1><p>Discover jersey lettering, numbers and football fonts from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a><a className="cta ghost" href="#leagues">Browse by club</a></div></div><div className="hero-caption"><span>COLE 27</span><small>Football type collection</small></div></section>
 }
-
-function Home({ add, uploads }: { add: Add; uploads: Uploads }) {
-  return (
-    <>
-      <Hero />
-      <section className="page">
-        <div className="row heading">
-          <h2>Featured fonts</h2>
-          <a href="#fonts">
-            View all fonts <ArrowRight />
-          </a>
-        </div>
-        <div className="grid">
-          {fonts.slice(0, 4).map(applyUploads(uploads)).map((f) => (
-            <FontCard f={f} add={add} key={f.id} />
-          ))}
-        </div>
-      </section>
-      <section className="page league-directory">
-        <div className="row heading">
-          <div>
-            <small>
-              <Trophy /> Browse by competition
-            </small>
-            <h2>Fonts by league</h2>
-          </div>
-          <a href="#leagues">
-            Explore all leagues <ArrowRight />
-          </a>
-        </div>
-        <div className="league-cards">
-          {leagues.map((league, index) => (
-            <a className="league-card" href="#leagues" key={league.id}>
-              <span className="league-number">0{index + 1}</span>
-              <div>
-                <h3>{league.name}</h3>
-                <p>{league.note}</p>
-              </div>
-              <ArrowRight />
-            </a>
-          ))}
-        </div>
-      </section>
-      <section className="page">
-        <div className="heading">
-          <h2>Free vs commercial</h2>
-        </div>
-        <div className="grid">
-          {licenses.map((l) => (
-            <figure className="review" key={l.id}>
-              <small>{l.id === 0 ? "FREE" : "FROM $19"}</small>
-              <blockquote>{l.name}</blockquote>
-              <p>{l.note}</p>
-            </figure>
-          ))}
-        </div>
-      </section>
-    </>
-  );
+function Home() {
+  const catalog=useContext(Catalogue);
+  const [q,setQ]=useState("");
+  return <><Hero/>
+    <section className="quick-browse"><div className="quick-league"><a href={leagueLink("premier-league")}><span className="league-mark pl">PL</span><div><strong>Premier League</strong><small>English football fonts</small></div><ArrowRight/></a><a href={leagueLink("laliga")}><span className="league-mark ll">LL</span><div><strong>LaLiga</strong><small>Spanish football fonts</small></div><ArrowRight/></a></div>
+    <form className="catalogue-search" onSubmit={e=>{e.preventDefault();location.hash="#fonts?"+new URLSearchParams({q}).toString();}}><Search size={22}/><input aria-label="Search fonts by name or year" type="search" placeholder="Search by name, club, country or year…" value={q} onChange={e=>setQ(e.target.value)}/><button className="search-submit" type="submit">Search</button></form></section>
+    <section className="page home-featured"><div className="row heading"><div><small>Discover the collection</small><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div><div className="grid">{catalog.slice(0,8).map(f=><FontCard key={f.id} f={f}/>)}</div></section>
+    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{leagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><h3>{l.name}</h3><p>{l.note}</p><ArrowRight/></a>)}</div></section>
+    </>;
 }
-
 export function App() {
   const [page, go] = useState(location.hash);
   const [panel, open] = useState("");
   const [cart, save] = useState(restore);
+  const [catalog,setCatalog] = useState<Font[]>([]);
+  const [collections,setCollections] = useState<CollectionRow[]>([]);
+  const [catalogRevision,setCatalogRevision] = useState(0);
+  const [catalogError,setCatalogError] = useState("");
+  const [catalogLoading,setCatalogLoading] = useState(true);
   const [uploads, setUploads] = useState<Record<number, JerseyRow>>({});
+  useEffect(() => {
+    let active=true;let sequence=0;
+    const refresh=async()=>{
+      const id=++sequence;
+      try {
+        const result=await loadCatalogue();
+        if(active&&sequence===id) {setCatalog(result.fonts);setCollections(result.collections);setCatalogError("");}
+      } catch {
+        if(active&&sequence===id) {setCatalog([]);setCollections([]);setCatalogError("Collections are temporarily unavailable. Please try again shortly.");}
+      } finally {if(active&&sequence===id)setCatalogLoading(false);}
+    };
+    setCatalogLoading(true);
+    void refresh();
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},30000);
+    const onFocus=()=>void refresh();
+    window.addEventListener("focus",onFocus);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",onFocus);};
+  },[page,catalogRevision]);
   useEffect(() => {
     loadJerseys()
       .then((rows) =>
@@ -779,53 +484,41 @@ export function App() {
     );
     open("Your cart");
   };
-  const font = fonts.find((f) => page === fontLink(f));
-  const withUploads = (f: Font): Font => {
-    const row = uploads[f.id];
-    if (!row) return f;
-    return {
-      ...f,
-      jersey: {
-        ...f.jersey,
-        club: row.club,
-        season: row.season,
-        image: publicUrl(row.image_path),
-      },
-    };
-  };
+  const allFonts=catalog.map(f=>typeof f.id==="number"?applyUploads(uploads)(f):f);
+  const font=allFonts.find(f=>page===fontLink(f));
+  const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId));
   return (
-    <>
-      <div className="notice">
-        <Trophy /> Premier Style — the Premier League font — is free to
-        download
-      </div>
+    <Collections.Provider value={collections}><Catalogue.Provider value={allFonts}>
       <header>
         <button className="menu" aria-label="Menu" onClick={() => open("Menu")}>
           <Menu />
         </button>
-        <nav>{links}</nav>
         {logo}
+        <nav>{links}</nav>
         <div>
           <button aria-label="Search" onClick={() => open("Search")}>
             <Search />
           </button>
           <button aria-label="Open cart" onClick={() => open("Your cart")}>
             <ShoppingBag />
-            <span>Cart</span> ({cart.reduce((s, l) => s + l.qty, 0)})
+            <span>Cart</span> ({activeCart.reduce((s, l) => s + l.qty, 0)})
           </button>
         </div>
       </header>
       <main tabIndex={-1}>
+        {catalogError && page!=="#admin" && <p className="catalogue-warning" role="status">{catalogError}</p>}
         {page === "#admin" ? (
-          <Admin back={() => (location.hash = "#fonts")} />
+          <CatalogueAdmin onChanged={()=>setCatalogRevision(n=>n+1)} back={() => (location.hash = "#fonts")} />
         ) : font ? (
-          <Detail key={font.id} f={withUploads(font)} add={add} />
+          <Detail key={font.id} f={font} add={add} />
+        ) : page.startsWith("#font/") ? (
+          <section className="page"><h1>{catalogLoading?"Loading font…":"Font not found"}</h1><p>{catalogLoading?"Fetching the collection.":"This font may have been unpublished or its collection is hidden."}</p>{browse}</section>
         ) : page === "#checkout" ? (
-          <Checkout lines={cart} clear={() => save([])} />
-        ) : page === "#fonts" ? (
-          <Listing add={add} uploads={uploads} />
+          <Checkout lines={activeCart} />
+        ) : page.startsWith("#fonts") ? (
+          <Listing key={page} page={page} />
         ) : page === "#leagues" ? (
-          <Leagues add={add} uploads={uploads} />
+          <Leagues />
         ) : page === "#licenses" ? (
           <section className="page">
             <h1>Licensing</h1>
@@ -846,7 +539,7 @@ export function App() {
               </a>
             </div>
             <div className="grid">
-              {fonts.map(applyUploads(uploads)).map((f) => (
+              {allFonts.map((f) => (
                 <FontCard f={f} add={add} key={f.id} />
               ))}
             </div>
@@ -863,12 +556,12 @@ export function App() {
               {browse}
             </div>
             <img
-              src="https://images.pexels.com/photos/39470725/pexels-photo-39470725.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
-              alt="A packed football stadium under night lights"
+              src="/images/stadium-hero.webp"
+              alt="Football jersey in a stadium tunnel"
             />
           </section>
         ) : (
-          <Home add={add} uploads={uploads} />
+          <Home />
         )}
       </main>
       <Footer open={open} />
@@ -940,10 +633,10 @@ export function App() {
             <Find />
           ) : (
             <Basket
-              lines={cart}
+              lines={activeCart}
               change={(i, n) =>
                 save(
-                  cart
+                  activeCart
                     .map((l, j) => (j === i ? { ...l, qty: n } : l))
                     .filter((l) => l.qty),
                 )
@@ -952,7 +645,7 @@ export function App() {
           )}
         </Drawer>
       )}
-    </>
+    </Catalogue.Provider></Collections.Provider>
   );
 }
 
@@ -962,7 +655,7 @@ function restore(): Line[] {
     if (!Array.isArray(raw)) return [];
     return raw.filter(
       (l: Line) =>
-        findFont(l.fontId) &&
+        (typeof l.fontId==="string" || (typeof l.fontId==="number" && fonts.some(f=>f.id===l.fontId))) &&
         licenses.some((x) => x.id === l.licenseId) &&
         Number.isSafeInteger(l.qty) &&
         l.qty > 0,

@@ -14,6 +14,8 @@ export type LeagueId =
   | "bundesliga"
   | "serie-a"
   | "saudi-pro-league"
+  | "mls"
+  | "country"
   | "club";
 
 export const leagues: {
@@ -47,6 +49,16 @@ export const leagues: {
     note: "Modern Middle-Eastern league style, sleek and tall.",
   },
   {
+    id: "mls",
+    name: "Major League Soccer (MLS)",
+    note: "Jersey lettering from North American football clubs.",
+  },
+  {
+    id: "country",
+    name: "Country Fonts",
+    note: "National team namesets and international tournament lettering.",
+  },
+  {
     id: "club",
     name: "Club Fonts",
     note: "Iconic single-club lettering for one-club supporters.",
@@ -54,9 +66,12 @@ export const leagues: {
 ];
 
 export type Font = {
-  id: number;
+  id: number | string;
   name: string;
   league: LeagueId;
+  club?: string;
+  season?: string;
+  sourcePath?: string;
   style: string;
   description: string;
   free: boolean;
@@ -205,7 +220,7 @@ export const fonts: Font[] = [
   {
     id: 5,
     name: "Terrace Condensed",
-    league: "club",
+    league: "premier-league",
     style: "Squad numbers & banners",
     description:
       "A tall condensed workhorse. Built for terrace banners, fixture lists and tight headline spaces where every inch counts.",
@@ -229,7 +244,7 @@ export const fonts: Font[] = [
   {
     id: 6,
     name: "Scoreboard Slab",
-    league: "club",
+    league: "premier-league",
     style: "Old-school grounds",
     description:
       "Flat-topped and unapologetic, inspired by the flip-board scoreboards of older grounds. Zero-nonsense capitals that punch through grass-stained photography.",
@@ -253,7 +268,7 @@ export const fonts: Font[] = [
   {
     id: 7,
     name: "Away Days",
-    league: "club",
+    league: "laliga",
     style: "Fanzines & stickers",
     description:
       "A rounded, loud display font with the energy of a coach full of fans. Made for fanzine covers, sticker sheets and club social posts.",
@@ -323,6 +338,6 @@ export const reviews = [
 
 export const findFont = (id: number) => fonts.find((f) => f.id === id)!;
 export const fontLink = (f: Font) =>
-  "#font/" + f.name.toLowerCase().replaceAll(" ", "-");
+  "#font/" + (typeof f.id === "string" ? f.id : f.name.toLowerCase().replaceAll(" ", "-"));
 export const leagueName = (id: LeagueId) =>
   leagues.find((l) => l.id === id)!.name;

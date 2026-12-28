@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, createContext, useContext, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, createContext, useContext, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -103,18 +103,53 @@ function CollectionMark({id}: {id: NavigationMark}) {
 
 function MobileMenu({page}: {page: string}) {
   const category = page.startsWith("#fonts") ? new URLSearchParams(page.split("?")[1] || "").get("league") : null;
-  const row = (id: NavigationMark, name: string, href: string, active: boolean) =>
-    <a key={id} href={href} className="menu-link" aria-current={active ? "page" : undefined}>
+  const active = page === "#licenses" ? "licenses" : page.startsWith("#fonts") ? category || "all" : null;
+  const [hovered,setHovered]=useState<string|null>(null);
+  const [focused,setFocused]=useState<string|null>(null);
+  const nav=useRef<HTMLElement>(null);
+  const glass=useRef<HTMLSpanElement>(null);
+  const highlighted=hovered||focused||active;
+  useLayoutEffect(()=>{
+    const container=nav.current, layer=glass.current;
+    if(!container||!layer)return;
+    const place=()=>{
+      const item=highlighted?Array.from(container.querySelectorAll<HTMLElement>("[data-menu-id]")).find(el=>el.dataset.menuId===highlighted):null;
+      if(!item||!item.offsetHeight){layer.dataset.visible="false";return;}
+      let top=0;let anchor:HTMLElement|null=item;
+      while(anchor&&anchor!==container){top+=anchor.offsetTop;anchor=anchor.offsetParent as HTMLElement|null;}
+      layer.style.top=top+"px";
+      layer.style.height=item.offsetHeight+"px";
+      layer.dataset.visible="true";
+    };
+    place();
+    const frame=requestAnimationFrame(place);
+    const resize=new ResizeObserver(place);
+    resize.observe(container);
+    return ()=>{cancelAnimationFrame(frame);resize.disconnect();};
+  },[highlighted]);
+  const row = (id: NavigationMark, name: string, href: string) =>
+    <a key={id} href={href} className="menu-link" data-menu-id={id}
+      aria-current={active===id ? "page" : undefined}
+      onPointerEnter={()=>setHovered(id)}
+      onPointerDown={()=>setHovered(id)}
+      onPointerMove={e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        glass.current?.style.setProperty("--shine-x",((e.clientX-rect.left)/rect.width*100)+"%");
+      }}
+      onFocus={()=>setFocused(id)}
+      onBlur={()=>setFocused(current=>current===id?null:current)}>
       <CollectionMark id={id}/>
       <span className="menu-link-label">{name}</span>
-      <ChevronRight size={19} className="menu-chevron" aria-hidden="true"/>
+      <ChevronRight size={15} className="menu-chevron" aria-hidden="true"/>
     </a>;
-  return <nav className="menu-nav" aria-label="Browse the font catalogue">
-    <div className="menu-group menu-all">{row("all","All Fonts","#fonts",page.startsWith("#fonts")&&!category)}</div>
-    <div className="menu-group">
-      {publicLeagues.map(l=>row(l.id,l.name,leagueLink(l.id),category===l.id))}
-    </div>
-    <div className="menu-group menu-licensing">{row("licenses","Licensing","#licenses",page==="#licenses")}</div>
+  const leagueItems=publicLeagues.filter(l=>isLeagueWideCategory(l.id));
+  const otherItems=publicLeagues.filter(l=>!isLeagueWideCategory(l.id));
+  return <nav ref={nav} className="menu-nav" aria-label="Browse the font catalogue" onPointerLeave={e=>{if(e.pointerType!=="touch")setHovered(null);}}>
+    <span className="menu-glass-highlight" ref={glass} data-visible="false" aria-hidden="true"/>
+    <div className="menu-group menu-all">{row("all","All Fonts","#fonts")}</div>
+    <div className="menu-group">{leagueItems.map(l=>row(l.id,l.name,leagueLink(l.id)))}</div>
+    <div className="menu-group">{otherItems.map(l=>row(l.id,l.name,leagueLink(l.id)))}</div>
+    <div className="menu-group menu-licensing">{row("licenses","Licensing","#licenses")}</div>
   </nav>;
 }
 
@@ -454,30 +489,56 @@ function Drawer({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeTimer=useRef<number|null>(null);
+  const isMenu=title==="Menu";
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
-    if (title === "Menu") el.querySelector<HTMLElement>(".menu-heading")?.focus();
-    return () => el.close();
-  }, []);
+    if (isMenu) el.querySelector<HTMLElement>(".menu-heading")?.focus({preventScroll:true});
+    return () => {
+      if(closeTimer.current!==null)window.clearTimeout(closeTimer.current);
+      el.close();
+    };
+  }, [isMenu]);
+  function dismiss(href?:string){
+    const el=ref.current;
+    if(!isMenu||!el){close();return;}
+    if(closeTimer.current!==null)return;
+    const finish=()=>{
+      el.close();
+      close();
+      if(href)location.hash=href;
+    };
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}
+    el.dataset.closing=href?"navigate":"true";
+    closeTimer.current=window.setTimeout(finish,href?340:230);
+  }
   return (
     <dialog
       ref={ref}
       aria-label={title}
-      className={title === "Menu" ? "menu-dialog" : undefined}
-      onCancel={close}
+      id={isMenu?"site-navigation":undefined}
+      className={isMenu ? "menu-dialog" : undefined}
+      onCancel={e=>{e.preventDefault();dismiss();}}
       onClick={(e) => {
-        if (e.target === ref.current || (e.target as Element).closest("a"))
-          close();
+        const link=(e.target as Element).closest("a");
+        if(e.target===ref.current){dismiss();return;}
+        if(link&&isMenu){
+          const href=link.getAttribute("href");
+          if(href?.startsWith("#")&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+            e.preventDefault();
+            dismiss(href);
+          }
+        }else if(link){close();}
       }}
     >
-      <div className={title === "Menu" ? "drawer menu-drawer" : "drawer"}>
-        {title === "Menu" ? <div className="menu-top">
-          <div>
+      <div className={isMenu ? "drawer menu-drawer" : "drawer"}>
+        {isMenu ? <div className="menu-top">
+          <div className="menu-brand-block">
             <a href="#home" className="logo menu-brand">COLE<span>FONTS</span></a>
             <h2 className="menu-heading" tabIndex={-1}>Menu</h2>
           </div>
-          <button className="menu-close" aria-label="Close menu" onClick={close}><X size={23}/></button>
+          <button className="menu-close" aria-label="Close menu" onClick={()=>dismiss()}><X size={19}/></button>
         </div> : <div className="row">
           <h2>{title}</h2>
           <button aria-label="Close" onClick={close}><X /></button>
@@ -611,7 +672,7 @@ export function App() {
   return (
     <Collections.Provider value={collections}><Catalogue.Provider value={allFonts}>
       <header>
-        <button className="menu" aria-label="Menu" onClick={() => open("Menu")}>
+        <button className="menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded={panel==="Menu"} aria-controls={panel==="Menu"?"site-navigation":undefined} onClick={() => open("Menu")}>
           <Menu />
         </button>
         {logo}
@@ -687,7 +748,7 @@ export function App() {
       </main>
       <Footer open={open} />
       {panel && (
-        <Drawer title={panel} close={() => open("")}>
+        <Drawer key={panel} title={panel} close={() => open("")}>
           {panel === "Licence terms" ? (
             <>
               <h3>Personal licence — free</h3>

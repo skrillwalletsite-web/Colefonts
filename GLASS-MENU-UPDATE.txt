@@ -1,0 +1,24 @@
+COLEFONTS V3.1 — GLASS SIDE MENU UPDATE
+
+This is a small navigation-only patch for the V3.1 player-preview update.
+No database changes, Supabase SQL or new Vercel environment variables are needed.
+If you have not installed V3.1 yet, install that version first.
+
+INSTALL
+1. Extract this ZIP.
+2. Open the existing ColeFonts repository in GitHub Desktop.
+3. Repository > Show in Explorer.
+4. Copy the extracted src folder into the repository root, merging it
+   and replacing only App.tsx and index.css.
+5. Commit ("Floating glass side menu"), Push origin, then wait for Vercel.
+
+WHAT CHANGED
+- The menu opens from the left, alongside the page, not as a full-screen sheet.
+- A compact frosted panel, smaller league logos, lighter readable typography.
+- A moving glass highlight follows touch, hover, focus and the active category.
+- Smooth opening, selection and closing; fallback for reduced motion/transparency.
+- All existing menu items, catalogue routes, admin and database features preserved.
+- Close with X, tap outside or Escape; native dialog keeps keyboard focus inside.
+- Mobile browser checks passed at 320, 360, 390, 430 and 768px with mock data.
+- The glass appearance depends on browser backdrop-filter support. A readable
+  opaque fallback is provided. Native iPhone Safari was not available for testing.

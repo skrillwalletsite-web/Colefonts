@@ -36,21 +36,20 @@ import {
 } from "./content";
 import { ClubCrest } from "./ClubCrest";
 import { CatalogueAdmin } from "./CatalogueAdmin";
-import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, type CollectionRow } from "./catalogue";
+import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, selectHotFonts, seasons, calendarSeasons, worldCupSeasons, type CollectionRow } from "./catalogue";
 import "@fontsource-variable/dm-sans";
 
 type Line = { fontId: number | string; licenseId: number; qty: number };
 type Add = (font: Font, licenseId: number, qty?: number) => void;
 const Catalogue = createContext<Font[]>([]);
 const Collections = createContext<CollectionRow[]>([]);
-const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId)?.price || 0)*l.qty;
+const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId&&!!f.sourcePath)?.price || 0)*l.qty;
 const leagueLink = (league: string, club?: string, region?:string) => "#fonts?" + new URLSearchParams({league, ...(club ? {club} : {}), ...(region ? {region} : {})}).toString();
 const links = (
   <>
     <a href="#fonts">All Fonts</a>
     <a href="#leagues">Leagues</a>
-    <a href={leagueLink("club")}>Club Fonts</a>
-    <a href={leagueLink("country")}>Country Fonts</a>
+    <a href={leagueLink("club")}>UCL Fonts</a>
     <a href={leagueLink("world-cup")}>World Cup Fonts</a>
     <a href="#licenses">Licensing</a>
     
@@ -70,14 +69,15 @@ const leagueImages: Partial<Record<NavigationMark, string>> = {
 function CollectionMark({id}: {id: NavigationMark}) {
   const [failed, setFailed] = useState(false);
   const image = leagueImages[id];
-  const Icon = id === "all" ? Layers3 : id === "country" ? Globe2 : id === "licenses" ? FileText : id === "club" ? Shield : Trophy;
+  const Icon = id === "all" ? Layers3 : id === "country" ? Globe2 : id === "licenses" ? FileText : id === "club" ? Trophy : Trophy;
   return <span className={"collection-mark mark-" + id} aria-hidden="true">
     {image && !failed ? <img src={image} alt="" width={44} height={44} onError={()=>setFailed(true)}/> : <Icon size={23}/>}
   </span>;
 }
 
 function MobileMenu({page}: {page: string}) {
-  const category = page.startsWith("#fonts") ? new URLSearchParams(page.split("?")[1] || "").get("league") : null;
+  const rawCategory = page.startsWith("#fonts") ? new URLSearchParams(page.split("?")[1] || "").get("league") : null;
+  const category=rawCategory==="country"?"world-cup":rawCategory;
   const active = page === "#licenses" ? "licenses" : page.startsWith("#fonts") ? category || "all" : null;
   const [hovered,setHovered]=useState<string|null>(null);
   const [focused,setFocused]=useState<string|null>(null);
@@ -143,9 +143,10 @@ function CountryFlag({name}: {name:string}){
   const flag=tag ? String.fromCodePoint(0x1f3f4,...Array.from(tag,c=>0xe0000+c.charCodeAt(0)),0xe007f) : code ? String.fromCodePoint(...Array.from(code,c=>0x1f1e6+c.charCodeAt(0)-65)) : null;
   return <span className="country-flag" aria-hidden="true">{flag || <Globe2 size={19}/>}</span>;
 }
-const logo = (
-  <a href="#home" className="logo">COLE<span>FONTS</span></a>
-);
+function Brand({menu=false}:{menu?:boolean}) {
+  return <a href="#home" className={"logo"+(menu?" menu-brand":"")} aria-label="ColeFonts home">COLE<span>F<img className="logo-ball" src="/images/colefonts-ball.webp" alt="" width={128} height={128}/>NTS</span></a>;
+}
+const logo=<Brand/>;
 const browse = (
   <a className="cta" href="#fonts">
     Browse fonts <ArrowRight />
@@ -171,13 +172,13 @@ function Stepper({ qty, set }: { qty: number; set: (n: number) => void }) {
 }
 
 function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
-  const src=f.sourcePath?f.previewImage:"/images/specimens/sample-"+f.id+".png";
+  const src=f.previewImage;
   const [failed,setFailed]=useState(false);
   useEffect(()=>setFailed(false),[src]);
   return <div className={"typography-art"+(detail?" typography-detail":"")}>
     {src&&!failed?<img className="type-preview-image" src={src} alt={f.name+" — watermarked alphabet A–Z and numbers 0–9"} loading={detail?"eager":"lazy"} draggable={false} onError={()=>setFailed(true)}/>:
       <div className="type-preview-pending"><Layers3 size={38}/><span>Protected preview coming soon</span></div>}
-    {!detail&&<span className="type-price-tag">{f.sourcePath?(f.free?"Free":"Premium"):"Sample"}</span>}
+    {!detail&&<span className="type-price-tag">{f.sourcePath?(f.free?"Free":"Premium"):"Reference"}</span>}
   </div>;
 }
 function FontCard({f}: {f: Font; add?: Add}) {
@@ -187,7 +188,7 @@ function FontCard({f}: {f: Font; add?: Add}) {
       <div className="font-card-info">
         <small>{leagueName(f.league)} · {seasonLabel(f)}</small>
         <h3>{f.name}</h3><p>{clubLabel(f)}{f.competition?" · "+f.competition:""}</p>
-        <div className="row card-bottom"><b>{f.free ? "Free download" : "$" + f.price.toFixed(2)}</b><span>View font <ArrowRight size={17}/></span></div>
+        <div className="row card-bottom"><b>{!f.sourcePath?"Coming soon":f.free ? "Free download" : "$" + f.price.toFixed(2)}</b><span>View font <ArrowRight size={17}/></span></div>
       </div>
     </a>
   </article>;
@@ -216,10 +217,10 @@ function Detail({f,add}: {f:Font;add:Add}) {
       <p className="field-note preview-protection-note"><Shield size={16}/> Watermarked A–Z and 0–9 specimen. Only supported characters are shown.</p>
     </div><div>
       <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}{f.competition?" · "+f.competition:""}</small>
-      <h1>{f.name}</h1><h2 className="detail-price">{f.free?"Free":"$"+f.price.toFixed(2)}</h2>
+      <h1>{f.name}</h1><h2 className="detail-price">{!f.sourcePath?"Preview only":f.free?"Free":"$"+f.price.toFixed(2)}</h2>
       <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&!f.free&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
-      {!f.sourcePath && <p className="sample-note">Built-in sample typeface; not an official club or league font. Actual uploaded fonts appear under their own collection.</p>}
-      {f.free ? <button className="cta" disabled={busy} onClick={download}><Download size={20}/>{busy?"Preparing…":"Download font"}</button> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
+      {!f.sourcePath && <p className="sample-note">Illustrative reference, not a verified official font. The original uploaded font will replace this sample.</p>}
+      {!f.sourcePath ? <a className="cta" href={leagueLink(f.league,clubLabel(f))}>Browse collection <ArrowRight/></a> : f.free ? <button className="cta" disabled={busy} onClick={download}><Download size={20}/>{busy?"Preparing…":"Download font"}</button> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
       {notice && <p role="status">{notice}</p>}
       <details><summary>Font details</summary><p>{clubLabel(f)} · {seasonLabel(f)}. Only use files according to the applicable font licence.</p></details>
     </div></div>
@@ -231,7 +232,7 @@ function Listing({page}: {page:string}) {
   const collections=useContext(Collections);
   const params=new URLSearchParams(page.split("?")[1]||"");
   const requestedLeague=params.get("league");
-  const initial=leagues.some(l=>l.id===requestedLeague)?requestedLeague!:"all";
+  const initial=requestedLeague==="country"?"world-cup":publicLeagues.some(l=>l.id===requestedLeague)?requestedLeague!:"all";
   const [league,setLeague]=useState(initial);
   const [club,setClub]=useState(params.get("club")||(isLeagueWideCategory(initial)?leagueWide:"all"));
   const [region,setRegion]=useState(params.get("region")||"all");
@@ -246,16 +247,17 @@ function Listing({page}: {page:string}) {
   const hiddenClub=club!=="all"&&!clubOptions.some(c=>sameCollection(c,club));
   const scoped=catalog.filter(f=>(league==="all"||f.league===league)&&(!inClubDirectory||region==="all"||f.clubRegion===region)&&
     (leagueWideView?(club!=="all"&&club!==leagueWide?sameCollection(clubLabel(f),club):sameCollection(clubLabel(f),leagueWide)):true));
-  const seasonOptions=Array.from(new Set(scoped.filter(f=>club==="all"||sameCollection(clubLabel(f),club)).map(seasonLabel).filter(Boolean))).sort().reverse();
-  const shown=scoped.filter(f=>(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(price==="free"?f.free:!f.free))&&matchesFont(f,query));
+  const suggested=league==="world-cup"?worldCupSeasons:league==="mls"?calendarSeasons:league==="all"?[...seasons,...calendarSeasons,...worldCupSeasons]:seasons;
+  const seasonOptions=Array.from(new Set([...suggested,...scoped.filter(f=>club==="all"||sameCollection(clubLabel(f),club)).map(seasonLabel).filter(Boolean)])).sort().reverse();
+  const shown=scoped.filter(f=>(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(!!f.sourcePath&&(price==="free"?f.free:!f.free)))&&matchesFont(f,query));
   const changeLeague=(id:string)=>{setLeague(id);setClub(isLeagueWideCategory(id)?leagueWide:"all");setRegion("all");setSeason("all");};
   const selectedClub=inClubDirectory&&club!=="all"?eligibleCollections.find(c=>sameCollection(c.name,club)):undefined;
   return <section className="page catalogue-page">
     <div className="catalogue-heading">
       <small>Football typography</small>
       {selectedClub&&<div className="club-heading-mark"><ClubCrest club={selectedClub}/></div>}
-      <h1>{selectedClub?selectedClub.name+" fonts":league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1>
-      <p className="lede">{leagueWideView?"One league-wide typeface for the clubs across this league.":inClubDirectory?"Find original club-specific lettering, by country, club, competition and season.":"Find your next nameset by club, country, font name or year."}</p>
+      <h1>{selectedClub?selectedClub.name+" UCL Fonts":league==="all"?"Explore fonts":leagueName(league as LeagueId)}</h1>
+      <p className="lede">{leagueWideView?"Browse league namesets by season.":inClubDirectory?"Browse Champions League and club-specific namesets by country, club and season.":"Find your next nameset by club, country, font name or year."}</p>
       {selectedClub&&<a className="back" href={leagueLink("club",undefined,region==="all"?undefined:region)}><ArrowLeft size={17}/> Browse club directory</a>}
     </div>
     <div className="catalogue-search"><Search size={22}/><input type="search" aria-label="Search by font name, club, country or year" placeholder="Search — e.g. Argentina 2022, Arsenal 2024" value={query} onChange={e=>setQuery(e.target.value)}/></div>
@@ -266,12 +268,13 @@ function Listing({page}: {page:string}) {
       <label>Year / season<select aria-label="Season" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">All seasons</option>{seasonOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
       <label>Price<select aria-label="Price" value={price} onChange={e=>setPrice(e.target.value)}><option value="all">All prices</option><option value="free">Free</option><option value="paid">Premium</option></select></label>
     </div>
-    {leagueWideView&&club!==leagueWide&&club!=="all"&&<p className="sample-note">You are viewing an older club collection. New club-specific typefaces are organized in <a className="under" href={leagueLink("club")}>Club Fonts</a>.</p>}
-    {leagueWideView&&club===leagueWide&&<a className="club-crosslink" href={leagueLink("club")}><Shield size={21}/> Looking for club-specific lettering? Browse Club Fonts <ArrowRight size={17}/></a>}
+    {leagueWideView&&club!==leagueWide&&club!=="all"&&<p className="sample-note">You are viewing an older club collection. New club-specific typefaces are organized in <a className="under" href={leagueLink("club")}>UCL Fonts</a>.</p>}
+    {leagueWideView&&club===leagueWide&&<a className="club-crosslink" href={leagueLink("club")}><Shield size={21}/> Looking for club-specific lettering? Browse UCL Fonts <ArrowRight size={17}/></a>}
     {inClubDirectory&&club==="all"&&<ClubBrowser region={region}/>}
+    {league==="world-cup"&&club==="all"&&<ClubDirectory key={league} league={league}/>}
     <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");changeLeague("all");setPrice("all");}}>Clear filters</button></div>
     {hiddenClub?<div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub(leagueWideView?leagueWide:"all")}>Browse available collections</button></div>:shown.length?<div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div>:<div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New fonts will appear here when published.</p><button className="cta" onClick={()=>{setQuery("");setClub(leagueWideView?leagueWide:"all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
-    {isNationalCollection(league)&&<ClubDirectory key={league} league={league}/>}
+
   </section>
 }
 function ClubBrowser({region}:{region:string}){
@@ -284,7 +287,7 @@ function ClubBrowser({region}:{region:string}){
   const groups=[...new Set([...clubRegions,...filtered.map(collectionRegion)])].filter(r=>filtered.some(c=>collectionRegion(c)===r));
   const displayed=expanded||search.trim()||region!=="all"?groups:groups.slice(0,5);
   return <section className="club-browser">
-    <div className="row heading"><div><h2>Explore club collections</h2><p>{filtered.length} {filtered.length===1?"club":"clubs"} · {groups.length} {groups.length===1?"country":"countries"}</p></div></div>
+    <div className="row heading"><div><h2>Explore UCL club collections</h2><p>{filtered.length} {filtered.length===1?"club":"clubs"} · {groups.length} {groups.length===1?"country":"countries"}</p></div></div>
     <div className="catalogue-search directory-search"><Search size={20}/><input type="search" aria-label="Find a club" placeholder="Find a club or country…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
     {displayed.map(r=><section key={r} className="club-region">
       <div className="club-region-title"><CountryFlag name={r}/><h3>{r}</h3><span>{filtered.filter(c=>collectionRegion(c)===r).length} clubs</span></div>
@@ -303,7 +306,9 @@ function ClubDirectory({league}: {league:string}) {
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(24);
   const country=isNationalCollection(league);
-  const names=collections.filter(c=>c.league===league).map(c=>c.name).sort((a,b)=>a.localeCompare(b));
+  const featured=["Argentina","Brazil","France","England","Portugal","Germany","Spain","Nigeria","Italy","Netherlands","Belgium","Morocco","Tournament-wide"];
+  const rank=(n:string)=>featured.includes(n)?featured.indexOf(n):featured.length;
+  const names=collections.filter(c=>c.league===league).map(c=>c.name).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
   const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const filtered=names.filter(c=>norm(c).includes(norm(query.trim())));
   return <div className="club-directory">
@@ -319,7 +324,7 @@ function ClubDirectory({league}: {league:string}) {
 }
 function Leagues() {
   const collections=useContext(Collections);
-  return <section className="page"><h1>Leagues, clubs & countries</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><span>{isLeagueWideCategory(l.id)?"League-wide fonts":collections.filter(c=>c.league===l.id&&c.name!==leagueWide).length+" collections"}</span><ArrowRight/></a>)}</div></section>
+  return <section className="page"><h1>Leagues, UCL & World Cup</h1><p className="lede">Explore football lettering from club and national teams, across seasons and tournaments.</p><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><span>{isLeagueWideCategory(l.id)?"League-wide fonts":collections.filter(c=>c.league===l.id&&c.name!==leagueWide).length+" collections"}</span><ArrowRight/></a>)}</div></section>
 }
 function Basket({
   lines,
@@ -446,7 +451,7 @@ function Drawer({
       <div className={isMenu ? "drawer menu-drawer" : "drawer"}>
         {isMenu ? <div className="menu-top">
           <div className="menu-brand-block">
-            <a href="#home" className="logo menu-brand">COLE<span>FONTS</span></a>
+            <Brand menu/>
             <h2 className="menu-heading" tabIndex={-1}>Menu</h2>
           </div>
           <button className="menu-close" aria-label="Close menu" onClick={()=>dismiss()}><X size={19}/></button>
@@ -511,70 +516,41 @@ const KIT_TEAMS = [
   {id:"inter-miami",label:"Inter Miami",name:"Inter Miami",club:"Inter Miami",region:"United States",league:"mls",player:"MESSI 10",competitions:["MLS","MLS","MLS"],leagueKit:-1},
 ] as const;
 const KIT_NAMES=["Home","Away","Third"] as const;
-const KITS=KIT_TEAMS.flatMap((team,teamIndex)=>KIT_NAMES.map((name,position)=>({
-  ...team,teamIndex,name,position,competition:team.competitions[position],
-  link:team.leagueKit===-1||position===team.leagueKit?leagueLink(team.league):leagueLink("club",team.club,team.region),
-  image:"/images/"+team.id+"-2627-hero.webp"
-})));
-const KIT_COUNT=KITS.length;
-const wrapKit=(index:number)=>((index%KIT_COUNT)+KIT_COUNT)%KIT_COUNT;
-const desktopKits=()=>window.matchMedia("(min-width: 701px)").matches;
-
+// One snap = one entire club's three-kit landscape. No individual shirt slides.
+const TEAM_COUNT=KIT_TEAMS.length;
+const wrapTeam=(i:number)=>((i%TEAM_COUNT)+TEAM_COUNT)%TEAM_COUNT;
 function Hero() {
   const slider=useRef<HTMLDivElement>(null);
   const activeRef=useRef(0);
   const settle=useRef<number|undefined>(undefined);
-  // While smooth scrolling, keep the intended selection instead of intermediate positions.
-  const pending=useRef<number|null>(null);
   const [active,setActive]=useState(0);
   const [paused,setPaused]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [reduced,setReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [interacting,setInteracting]=useState(false);
   const [focused,setFocused]=useState(false);
   const [visible,setVisible]=useState(true);
-  const [tick,setTick]=useState(0);
   const [inView,setInView]=useState(true);
-  const selected=KITS[active];
-  const width=(el:HTMLDivElement)=>el.firstElementChild?.getBoundingClientRect().width||el.clientWidth||1;
-  // Desktop stays in a single coherent dressing room. Mobile shows one jersey at a time.
-  const physicalFor=(index:number)=>desktopKits()?Math.floor(index/3)*3:index;
-  function setSelected(index:number){
-    const logical=wrapKit(index);
-    activeRef.current=logical;setActive(logical);
-  }
-  function moveTo(index:number,animate=true){
+  const [tick,setTick]=useState(0);
+  const select=(i:number)=>{activeRef.current=wrapTeam(i);setActive(activeRef.current)};
+  function moveTo(indexOrClone:number,animate=true) {
     const el=slider.current;if(!el)return;
-    const target=Math.max(0,Math.min(KIT_COUNT,index));
-    const physical=physicalFor(target);
+    const i=Math.max(0,Math.min(TEAM_COUNT,indexOrClone));
     if(settle.current!==undefined)window.clearTimeout(settle.current);
-    pending.current=null;
-    setSelected(target);
-    if(target===KIT_COUNT&&(!animate||reduced)){
-      el.scrollTo({left:0,behavior:"instant"});
-    }else if(Math.abs(el.scrollLeft-width(el)*physical)>1){
-      pending.current=target;
-      el.scrollTo({left:width(el)*physical,behavior:animate&&!reduced?"smooth":"instant"});
-    }
+    select(i);
+    if(i===TEAM_COUNT&&(!animate||reduced)){el.scrollTo({left:0,behavior:"instant"});}
+    else {el.scrollTo({left:i*el.clientWidth,behavior:animate&&!reduced?"smooth":"instant"});}
     setTick(n=>n+1);
   }
   function onTrackScroll(){
-    const el=slider.current;if(!el)return;
     if(settle.current!==undefined)window.clearTimeout(settle.current);
     settle.current=window.setTimeout(()=>{
-      const track=slider.current;if(!track)return;
-      const raw=Math.round(track.scrollLeft/width(track));
-      const physical=physicalFor(raw);
-      const target=pending.current;
-      pending.current=null;
-      if(physical>=KIT_COUNT){
-        setSelected(0);track.scrollTo({left:0,behavior:"instant"});
-      }else if(target!==null&&physical===physicalFor(target)){
-        setSelected(target);
-      }else if(physical!==physicalFor(activeRef.current)){
-        setSelected(physical);
-      }
-      setTick(n=>n+1);
-    },170);
+      const el=slider.current;if(!el||!el.clientWidth)return;
+      const i=Math.round(el.scrollLeft/el.clientWidth);
+      select(i);
+      if(i>=TEAM_COUNT)el.scrollTo({left:0,behavior:"instant"});
+      // Do not restart the automatic timer after programmatic scroll: each club
+      // advances at three-second intervals, not three seconds plus animation.
+    },150);
   }
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -584,59 +560,61 @@ function Hero() {
     document.addEventListener("visibilitychange",visibility);visibility();
     const el=slider.current;
     const observer=new IntersectionObserver(entries=>setInView(entries[0]?.isIntersecting??true),{threshold:.15});
-    if(el)observer.observe(el);
     let previousWidth=el?.clientWidth||0;
-    let previousDesktop=desktopKits();
-    const resize=new ResizeObserver(()=>{if(el&&(el.clientWidth!==previousWidth||desktopKits()!==previousDesktop)){
-      previousWidth=el.clientWidth;previousDesktop=desktopKits();pending.current=null;
-      el.scrollTo({left:physicalFor(activeRef.current)*width(el),behavior:"instant"});
-    }});
-    if(el)resize.observe(el);
+    const resize=new ResizeObserver(()=>{if(el&&el.clientWidth!==previousWidth){previousWidth=el.clientWidth;el.scrollTo({left:activeRef.current*previousWidth,behavior:"instant"})}});
+    if(el){observer.observe(el);resize.observe(el)}
     return()=>{media.removeEventListener("change",change);document.removeEventListener("visibilitychange",visibility);observer.disconnect();resize.disconnect();if(settle.current!==undefined)window.clearTimeout(settle.current)};
   },[]);
   useEffect(()=>{
     if(paused||interacting||focused||!visible||!inView)return;
-    const timer=window.setTimeout(()=>moveTo(activeRef.current+1),5000);
+    const timer=window.setTimeout(()=>moveTo(activeRef.current+1),3000);
     return()=>window.clearTimeout(timer);
-  },[active,paused,interacting,focused,visible,inView,tick,reduced]);
-  const selectKit=(index:number)=>moveTo(index);
-  const displayed=[...KITS,...KITS.slice(0,3)];
-  return <section className="hero arsenal-hero dressing-room-hero">
+  },[active,paused,interacting,focused,visible,inView,reduced,tick]);
+  const displayed=[...KIT_TEAMS,KIT_TEAMS[0]];
+  const selected=KIT_TEAMS[active];
+  return <section className="hero arsenal-hero dressing-room-hero v6-hero">
     <div className="copy"><small>Football fonts &amp; namesets</small><h1>Give the<br className="desktop-break"/> game your <em>type.</em></h1><p>Discover football lettering, numbers and namesets from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a></div></div>
     <div className="arsenal-showcase" aria-label="Club dressing-room kit showcase" role="region" aria-roledescription="carousel"
       onFocusCapture={e=>{if(e.target.matches(":focus-visible"))setFocused(true)}}
       onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false)}}>
-      <span className="arsenal-season">{KIT_TEAMS[selected.teamIndex].name} · {selected.name}</span>
+      <span className="arsenal-season">{selected.name} · 2026/27</span>
       <div className="kit-track" ref={slider} onScroll={onTrackScroll}
-        onPointerDown={()=>{pending.current=null;setInteracting(true)}}
+        onPointerDown={()=>setInteracting(true)}
         onPointerUp={()=>{setInteracting(false);setTick(n=>n+1)}}
-        onPointerCancel={()=>setInteracting(false)}
+        onPointerCancel={()=>{setInteracting(false);setTick(n=>n+1)}}
         onPointerLeave={()=>setInteracting(false)}>
-        {displayed.map((kit,i)=><a key={kit.id+"-"+kit.position+"-"+i} href={kit.link} className={"kit-slide"+(i%KIT_COUNT===active?" kit-current":"")} data-group-start={kit.position===0?"true":undefined} aria-hidden={i>=KIT_COUNT?true:undefined} tabIndex={i>=KIT_COUNT?-1:undefined} aria-label={"Browse "+kit.competition+" fonts, "+KIT_TEAMS[kit.teamIndex].name+" "+kit.name+" kit"} draggable={false}>
-          <div className="kit-photo" role="img" aria-label={KIT_TEAMS[kit.teamIndex].name+" "+kit.name+" shirt mockup, "+kit.player} style={{backgroundImage:'url("'+kit.image+'")',backgroundPosition:kit.position*50+"% center"}}/>
-          <span className="kit-caption"><strong>{kit.label} · {kit.name}</strong><span>{kit.competition}</span></span>
-        </a>)}
+        {displayed.map((team,i)=><article key={team.id+"-"+i} className="kit-room-slide" aria-hidden={i>=TEAM_COUNT?true:undefined} aria-label={team.name+" home, away and third kits"}>
+          <img className="kit-room-image" src={"/images/"+team.id+"-2627-hero.webp"} alt={team.name+" dressing-room illustration showing all three shirts, "+team.player} width={1560} height={976} loading={i<2?"eager":"lazy"} draggable={false}/>
+          <div className="kit-room-captions">{KIT_NAMES.map((name,pos)=>{
+            const isUCL=team.competitions[pos]==="Champions League";
+            return <a key={name} href={isUCL?leagueLink("club",team.club,team.region):leagueLink(team.league)} className="kit-caption" tabIndex={i>=TEAM_COUNT||i!==active?-1:undefined} aria-label={"Browse "+team.competitions[pos]+" fonts, "+team.name+" "+name+" kit"}><strong>{name}</strong><span>{team.competitions[pos]}</span></a>;
+          })}</div>
+        </article>)}
       </div>
       <div className="kit-controls">
-        <div className="kit-teams" aria-label="Choose a club">{KIT_TEAMS.map((team,i)=><button key={team.id} type="button" aria-pressed={selected.teamIndex===i} onClick={()=>selectKit(i*3)}>{team.label}</button>)}</div>
-        <div className="kit-pagination" aria-label="Select jersey preview">
-          {KIT_NAMES.map((name,i)=><button key={name} type="button" aria-label={"Show "+KIT_TEAMS[selected.teamIndex].name+" "+name+" kit"} aria-pressed={selected.position===i} onClick={()=>selectKit(selected.teamIndex*3+i)}><span/></button>)}
-          <button type="button" className="kit-playback" aria-label={paused?"Play jersey carousel":"Pause jersey carousel"} title={paused?"Play carousel":"Pause carousel"} onClick={()=>setPaused(v=>!v)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>
+        <div className="kit-teams" aria-label="Choose a club">{KIT_TEAMS.map((team,i)=><button key={team.id} type="button" aria-pressed={active===i} onClick={()=>moveTo(i)}>{team.label}</button>)}</div>
+        <div className="kit-pagination" aria-label="Carousel controls">
+          <button type="button" aria-label="Previous club" onClick={()=>moveTo(wrapTeam(active-1))}><ArrowLeft size={18}/></button>
+          <span className="kit-position">{active+1}/{TEAM_COUNT}</span>
+          <button type="button" aria-label="Next club" onClick={()=>moveTo(active+1)}><ArrowRight size={18}/></button>
+          <button type="button" className="kit-playback" aria-label={paused?"Play club carousel":"Pause club carousel"} onClick={()=>setPaused(v=>!v)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>
         </div>
       </div>
       <p className="kit-mockup-note">Kit illustrations · 2026/27 collection</p>
     </div>
   </section>;
 }
-
 function Home() {
   const catalog=useContext(Catalogue);
   const [q,setQ]=useState("");
+  const hotFonts=selectHotFonts(catalog);
+  const latest=catalog.filter(f=>!!f.sourcePath).slice(0,8);
   return <><Hero/>
     <section className="quick-browse"><div className="quick-league"><a href={leagueLink("premier-league")}><CollectionMark id="premier-league"/><div><strong>Premier League</strong><small>English football fonts</small></div><ArrowRight/></a><a href={leagueLink("laliga")}><CollectionMark id="laliga"/><div><strong>LaLiga</strong><small>Spanish football fonts</small></div><ArrowRight/></a></div>
     <form className="catalogue-search" onSubmit={e=>{e.preventDefault();location.hash="#fonts?"+new URLSearchParams({q}).toString();}}><Search size={22}/><input aria-label="Search fonts by name or year" type="search" placeholder="Search by name, club, country or year…" value={q} onChange={e=>setQ(e.target.value)}/><button className="search-submit" type="submit">Search</button></form></section>
-    <section className="page home-featured"><div className="row heading"><div><small>Discover the collection</small><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div><div className="grid">{catalog.slice(0,8).map(f=><FontCard key={f.id} f={f}/>)}</div></section>
-    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse by league, club & country</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
+    <section className="page home-featured hot-section"><div className="row heading"><div><h2>HOT FONTS <span aria-hidden="true">🔥</span></h2></div><a href="#fonts">All fonts <ArrowRight/></a></div>{hotFonts.length?<div className="grid">{hotFonts.map(f=><FontCard key={f.id} f={f}/>)}</div>:<p className="empty-state">Featured fonts will appear here when available.</p>}</section>
+    <section className="page home-featured latest-section"><div className="row heading"><div><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div>{latest.length?<div className="grid">{latest.map(f=><FontCard key={f.id} f={f}/>)}</div>:<p className="empty-state">New fonts will appear here when published.</p>}</section>
+    <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse leagues, UCL & World Cup</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
     </>;
 }
 export function App() {
@@ -683,6 +661,7 @@ export function App() {
     }
   }, [cart]);
   const add: Add = (f, licenseId, qty = 1) => {
+    if(!f.sourcePath || f.free)return;
     const line = cart.find(
       (l) => l.fontId === f.id && l.licenseId === licenseId,
     );
@@ -695,7 +674,7 @@ export function App() {
   };
   const allFonts=catalog;
   const font=allFonts.find(f=>page===fontLink(f));
-  const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId));
+  const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId&&!!f.sourcePath&&!f.free));
   return (
     <Collections.Provider value={collections}><Catalogue.Provider value={allFonts}>
       <header>

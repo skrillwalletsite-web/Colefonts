@@ -31,7 +31,7 @@ export const matchesFont = (f: Font, query: string) => {
 export type FontRow = {
   id: string; name: string; league: LeagueId; club: string; season: string; description: string;
   price: number; font_path: string; cover_path: string | null; published: boolean; created_at: string;
-  competition?:string; preview_path?:string|null; specimen_path?:string|null; preview_metadata?:PreviewMetadata|null;
+  is_hot?:boolean; competition?:string; preview_path?:string|null; specimen_path?:string|null; preview_metadata?:PreviewMetadata|null;
 };
 export const PREVIEW_BUCKET = "font-previews-v4";
 export const hasProtectedPreview = (row:FontRow) => row.preview_metadata?.version === 4 && !!row.preview_path?.startsWith("v4/");
@@ -57,7 +57,7 @@ export function rowToFont(row: FontRow, urls = new Map<string,string>()): Font {
     price: Number(row.price), badge: Number(row.price) === 0 ? "Free" : "Premium",
     weights: row.font_path.split(".").pop()?.toUpperCase() + " font file",
     sample: "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789", file: "", css: "", stack: 'system-ui, sans-serif',
-    sourcePath: row.font_path, competition:row.competition||"",
+    sourcePath: row.font_path, hot:row.is_hot===true, competition:row.competition||"",
     previewImage:protectedPreview?urls.get(row.preview_path!):undefined,
     previewMetadata:protectedPreview?row.preview_metadata||undefined:undefined,
     jersey: {club: row.club, season: row.season, body: "#1f3862", accent: "#17243b", number: "#ffffff"},
@@ -69,19 +69,37 @@ export async function loadCatalogue(): Promise<{fonts:Font[]; collections:Collec
     supabase.from("font_catalogue").select("*").eq("published", true).order("created_at", {ascending: false}),
   ]);
   if (error) throw error;
-  const keys=new Set(collections.filter(c=>c.enabled).map(c=>collectionKey(c.league,c.name)));
   // Applies to built-in examples and authenticated admin browsing too.
   const visibleCollections=collections.filter(c=>c.enabled);
   const rows=(data||[]) as FontRow[];
   const urls=await signPreviews(rows);
-  const catalog=[...rows.map(r=>rowToFont(r,urls)), ...fonts].filter(f=>keys.has(collectionKey(f.league,clubLabel(f)))).map(f=>{
+  return buildPublicCatalogue(visibleCollections,rows.map(r=>rowToFont(r,urls)));
+}
+// Both the legacy country source AND its World Cup destination must be enabled.
+export function buildPublicCatalogue(collections:CollectionRow[],uploaded:Font[]) {
+  const visibleCollections=collections.filter(c=>c.enabled);
+  const keys=new Set(visibleCollections.map(c=>collectionKey(c.league,c.name)));
+  const real=uploaded.filter(f=>keys.has(collectionKey(f.league,clubLabel(f))))
+    .map(f=>f.league==="country"?{...f,league:"world-cup" as LeagueId}:f)
+    .filter(f=>keys.has(collectionKey(f.league,clubLabel(f))));
+  const examples=fonts.filter(f=>keys.has(collectionKey(f.league,clubLabel(f))) &&
+    !real.some(r=>r.league===f.league&&sameCollection(clubLabel(r),clubLabel(f))&&seasonLabel(r)===seasonLabel(f)));
+  const catalog=[...real,...examples].map(f=>{
     const c=visibleCollections.find(x=>x.league===f.league&&sameCollection(x.name,clubLabel(f)));
     return c?{...f,previewPreset:collectionPreview(c),...(f.league==="club"?{clubRegion:collectionRegion(c)}:{})}:f;
   });
-  return {collections:visibleCollections,fonts:catalog};
+  return {collections:visibleCollections.filter(c=>c.league!=="country"),fonts:catalog};
+}
+export function selectHotFonts(catalog:Font[]):Font[] {
+  const first=["premier-league","laliga"].map(league=>{
+    const candidates=catalog.filter(f=>f.league===league&&sameCollection(clubLabel(f),leagueWide));
+    return candidates.find(f=>f.sourcePath&&f.hot)||candidates.find(f=>f.sourcePath)||candidates[0];
+  }).filter((f):f is Font=>!!f);
+  const ordered=[...first,...catalog.filter(f=>f.sourcePath&&f.hot),...catalog.filter(f=>!f.sourcePath),...catalog.filter(f=>f.sourcePath)];
+  return [...new Map(ordered.map(f=>[f.id,f])).values()].slice(0,8);
 }
 export async function getFreeFile(f: Font) {
-  if (!f.sourcePath) return f.file;
+  if (!f.sourcePath) throw new Error("This is an illustrative preview, not a downloadable font.");
   if (!f.free) throw new Error("Premium downloads require a verified purchase.");
   const {data, error} = await supabase.storage.from("font-files").createSignedUrl(f.sourcePath, 120);
   if (error) throw error;

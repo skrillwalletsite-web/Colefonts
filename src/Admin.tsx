@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2, Shirt, Trash2, Upload, X } from "lucide-react";
-import { fonts, leagues, leagueName, type Font } from "./content";
+import { legacyJerseyFonts as fonts, leagues, leagueName, type Font } from "./content";
 import { supabase } from "./supabaseClient";
 import { Jersey } from "./Jersey";
 
@@ -86,9 +86,7 @@ export function JerseyAdmin({ back }: { back: () => void }) {
       </a>
       <h1>Admin dashboard</h1>
       <p className="lede">
-        Upload the latest jersey photo for each club. The font stays the same —
-        only the shirt behind COLE 27 changes. Photos appear on the store
-        immediately.
+        Manage previously uploaded jersey images. These legacy records are retained separately from the new homepage carousel.
       </p>
       {error && (
         <p className="demo error" role="alert">

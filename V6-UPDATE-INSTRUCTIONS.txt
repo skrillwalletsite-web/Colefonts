@@ -1,0 +1,35 @@
+COLEFONTS V6 — INSTALLATION
+
+1. Open Supabase, select the existing ColeFonts project, and go to SQL Editor.
+2. Use New query. Paste the contents of COLEFONTS_V6_SETUP.sql and click Run.
+   This is the V6 incremental migration, intended for the existing V5 database.
+   Do not rerun the original full setup on an existing working project.
+3. Extract the V6 ZIP. Copy the contents of the extracted directory into your
+   existing cloned Colefonts repository. Replace same-name files. Do not delete
+   the .git folder, your existing environment variables, or your Supabase project.
+4. In GitHub Desktop, choose the Colefonts repository. Review the changed files,
+   enter "ColeFonts V6 - full club carousel and hot fonts", Commit to main
+   (or your deployment branch), then Push origin.
+5. Vercel should rebuild automatically if the project is connected to that branch.
+   Existing VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY remain the same.
+6. Visit the deployed homepage and check all three shirts appear together on
+   mobile and desktop, changing club every three seconds. Test pause, next and
+   manual swipe. Use reduced-motion settings to start with navigation paused.
+7. Open /#admin. For a real upload, choose the league or UCL Fonts, club where
+   applicable, year/season, competition, price, and original TTF/OTF/WOFF/WOFF2.
+   The uploaded file generates the A–Z and 0–9 preview with a centered watermark.
+   Publish when ready. Check "Feature in HOT FONTS" or use the quick Feature button
+   to promote a real upload. Premier League and LaLiga are pinned first if visible.
+8. New national team uploads belong under World Cup Fonts, not legacy country.
+   Existing legacy country records are retained and appear under World Cup Fonts
+   if both their old country collection and new World Cup collection are enabled.
+
+The eight visual reference samples are approximate and preview-only; they are
+automatically replaced by visible uploaded records for the same category, club,
+and season. They are not downloadable or purchasable. Inter Milan reference is
+2025/26, the season supplied. Bundesliga reference is Bayern-inspired, not an
+assertion of a shared official league font. Other exact previews await uploads.
+The seven dressing-room visuals are illustrative mockups, not verified official
+2026/27 kit or licensed nameset assets. Verify permission before publishing.
+The original premium checkout remains a demo, not payment-ready.
+The watermark discourages copying; it cannot prevent screenshots or tracing.

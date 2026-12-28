@@ -4,7 +4,7 @@ import teamPresets from "./team-preview-presets.json";
 export const shop = {
   name: "ColeFonts",
   tagline:
-    "Football fonts for every league. Premier League style free forever, LaLiga, Bundesliga, Serie A and Saudi Pro League kits from $19.",
+    "Football fonts and namesets by league, club and season.",
   story:
     "ColeFonts was started by a designer who spent more weekends on the terraces than at a desk. Every font here is drawn for the beautiful game: scoreboard numerals, terrace banners, matchday graphics and kit lettering.",
   licensing:
@@ -65,12 +65,12 @@ export const leagues: {
   },
   {
     id: "club",
-    name: "Club Fonts",
-    note: "Club-specific matchday, European and cup namesets. Browse by country and team.",
+    name: "UCL Fonts",
+    note: "Champions League and club-specific lettering. Browse by country, club and season.",
   },
   {
     id: "country",
-    name: "Country Fonts",
+    name: "Legacy country collections",
     note: "National team namesets and international tournament lettering.",
   },
   {
@@ -80,10 +80,10 @@ export const leagues: {
   },
 ];
 
-export const publicLeagues = leagues;
+export const publicLeagues = leagues.filter(l=>l.id!=="country");
 export const isNationalCollection = (league: string) => league === "country" || league === "world-cup";
 export const isLeagueWideCategory = (league: string) => ["premier-league","laliga","serie-a","bundesliga","ligue-1","saudi-pro-league","mls"].includes(league);
-export const adminLeagueName = (id: LeagueId) => leagueName(id);
+export const adminLeagueName = (id: LeagueId) => id==="country"?"Legacy country (existing only)":leagueName(id);
 export const clubDirectorySeed = clubSeed;
 export const clubRegions = [...new Set(clubSeed.map(c=>c.region))];
 export const normalizeName = (s:string) => s.normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase();
@@ -116,6 +116,7 @@ export type Font = {
   club?: string;
   season?: string;
   sourcePath?: string;
+  hot?: boolean;
   competition?: string;
   clubRegion?: string;
   previewImage?: string;
@@ -146,15 +147,38 @@ export type Font = {
   };
 };
 
+// Illustrative watermarked images, not saleable font files. Actual uploads replace
+// the matching league/club/season sample without changing other records.
+function referenceFont(id:string, name:string, league:LeagueId, club:string, season:string, image:string, color:string, ink:string, competition?:string):Font {
+  return {
+    id:"sample-"+id,name,league,club,season,competition,
+    description:league==="bundesliga"?"Bayern-inspired visual reference only; not a verified league-wide font. The sample will be replaced when the original file is uploaded.":"Illustrative visual reference only. The actual font and exact glyphs will be available when the original font file is uploaded.",
+    style:"Illustrative nameset preview",free:false,price:0,badge:"Preview only",
+    weights:"Reference artwork · not a downloadable font",sample:"ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789",
+    file:"",css:"",stack:"system-ui, sans-serif",previewImage:"/images/specimens/"+image,
+    jersey:{club,season,body:color,accent:color,number:ink,pattern:"plain"}
+  };
+}
 export const fonts: Font[] = [
+  referenceFont("premier-league-2627","Premier League 2026/27","premier-league","League-wide","2026/27","premier-league-2627.webp","#c8102e","#fff"),
+  referenceFont("laliga-2627","LaLiga 2026/27","laliga","League-wide","2026/27","laliga-2627.webp","#f4f4f4","#111"),
+  referenceFont("serie-a-2627","Serie A 2026/27","serie-a","League-wide","2026/27","serie-a-2627.webp","#1730ab","#fff"),
+  referenceFont("bundesliga-2627","Bundesliga 2026/27","bundesliga","League-wide","2026/27","bundesliga-2627.webp","#bb1232","#fff"),
+  // Illustrations are distinct from verified, uploaded font files.
+  referenceFont("arsenal-ucl-2627","Arsenal UCL 2026/27","club","Arsenal","2026/27","arsenal-ucl-2627.webp","#102451","#ffc30c","Champions League"),
+  referenceFont("barcelona-ucl-2627","Barcelona UCL 2026/27","club","Barcelona","2026/27","barcelona-ucl-2627.webp","#a50044","#ffd700","Champions League"),
+  referenceFont("bayern-ucl-2627","Bayern Munich UCL 2026/27","club","Bayern München","2026/27","bayern-ucl-2627.webp","#dc052d","#fff","Champions League"),
+  referenceFont("inter-ucl-2526","Inter Milan UCL 2025/26","club","Inter Milan","2025/26","inter-ucl-2526.webp","#102451","#56e2ee","Champions League"),
+
+];
+export const legacyJerseyFonts: Font[] = [
   {
     id: 0,
-    name: "Premier Style",
+    name: "Premier League",
     league: "premier-league",
     club: "League-wide",
     style: "The Premier League look",
-    description:
-      "Our flagship font. Heavy condensed letterforms modelled on the lettering used by the Premier League — scoreboard numerals, broadcast graphics and shirt numbering. If you want matchday in a headline, start here.",
+    description: "Legacy admin jersey record",
     free: true,
     price: 0,
     badge: "Flagship",
@@ -174,11 +198,10 @@ export const fonts: Font[] = [
   },
   {
     id: 1,
-    name: "Nou Camp",
+    name: "Barcelona",
     league: "club",
     style: "LaLiga showcase font",
-    description:
-      "Wide, confident letterforms in the Spanish league tradition. Built for Blaugrana graphics, El Clásico watch posters and anything that needs a bit of Catalan swagger.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 24,
     badge: "LaLiga",
@@ -198,11 +221,10 @@ export const fonts: Font[] = [
   },
   {
     id: 2,
-    name: "Südkurve",
+    name: "Bayern Munich",
     league: "club",
     style: "Bundesliga showcase font",
-    description:
-      "Sharp, engineered lettering from the German terraces. Precision-built for scoreboard graphics, Munich ultra banners and any numbers that need to look faster.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 22,
     badge: "Bundesliga",
@@ -222,11 +244,10 @@ export const fonts: Font[] = [
   },
   {
     id: 3,
-    name: "Curva Nord",
+    name: "Inter Milan",
     league: "club",
     style: "Serie A showcase font",
-    description:
-      "Italian flair with an edge — squarish, elegant lettering for Nerazzurri graphics, Derby d'Italia posters and European nights.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 24,
     badge: "Serie A",
@@ -246,11 +267,10 @@ export const fonts: Font[] = [
   },
   {
     id: 4,
-    name: "Riyadh Nights",
+    name: "Al Hilal",
     league: "club",
     style: "Saudi Pro League showcase font",
-    description:
-      "Sleek and tall, drawn for the league that took over the transfer window. Made for desert-night matchday graphics and Saudi league watch guides.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 22,
     badge: "Saudi Pro",
@@ -270,11 +290,10 @@ export const fonts: Font[] = [
   },
   {
     id: 5,
-    name: "Terrace Condensed",
+    name: "Liverpool",
     league: "club",
     style: "Squad numbers & banners",
-    description:
-      "A tall condensed workhorse. Built for terrace banners, fixture lists and tight headline spaces where every inch counts.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 29,
     badge: "Club font",
@@ -294,11 +313,10 @@ export const fonts: Font[] = [
   },
   {
     id: 6,
-    name: "Scoreboard Slab",
+    name: "Manchester United",
     league: "club",
     style: "Old-school grounds",
-    description:
-      "Flat-topped and unapologetic, inspired by the flip-board scoreboards of older grounds. Zero-nonsense capitals that punch through grass-stained photography.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 24,
     badge: "Club font",
@@ -318,11 +336,10 @@ export const fonts: Font[] = [
   },
   {
     id: 7,
-    name: "Away Days",
+    name: "Real Madrid",
     league: "club",
     style: "Fanzines & stickers",
-    description:
-      "A rounded, loud display font with the energy of a coach full of fans. Made for fanzine covers, sticker sheets and club social posts.",
+    description: "Legacy admin jersey record",
     free: false,
     price: 19,
     badge: "Club font",
@@ -366,29 +383,7 @@ export const licenses: License[] = [
   },
 ];
 
-export const reviews = [
-  [
-    "Danny M.",
-    "Premier Style",
-    0,
-    "I run a non-league club's social accounts and this font instantly made our graphics look broadcast-level. Fans noticed in a week.",
-  ],
-  [
-    "Priya S.",
-    "Nou Camp",
-    1,
-    "Used it for our Clásico watch party posters. The wide letterforms feel properly LaLiga.",
-  ],
-  [
-    "Tomás R.",
-    "Curva Nord",
-    3,
-    "Our podcast cover went from amateur to proper European nights vibes. Worth every penny.",
-  ],
-] as const;
-
-export const findFont = (id: number) => fonts.find((f) => f.id === id)!;
 export const fontLink = (f: Font) =>
   "#font/" + (typeof f.id === "string" ? f.id : f.name.toLowerCase().replaceAll(" ", "-"));
 export const leagueName = (id: LeagueId) =>
-  leagues.find((l) => l.id === id)!.name;
+  leagues.find((l) => l.id === id)?.name || id;

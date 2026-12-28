@@ -1934,3 +1934,31 @@ header .logo,header nav a,header button{filter:drop-shadow(0 1px 1px #ffffffb0)}
  .dressing-room-hero .kit-teams button{min-height:38px}
  .kit-mockup-note{text-align:center}
 }
+
+/* V6 — flat brand and complete landscape club slides at every width. */
+.logo{display:inline-flex;align-items:center;line-height:1;white-space:nowrap}
+.logo span{display:inline-flex;align-items:center}
+.logo-ball{display:inline-block;width:.88em;height:.88em;object-fit:contain;margin:0 .015em;border-radius:50%;flex:none}
+header .logo{filter:none}
+.v6-hero .kit-track{width:100%;max-width:none;gap:0;scroll-snap-type:x mandatory;border-radius:12px;isolation:isolate}
+.kit-room-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;user-select:none}
+.kit-room-image{display:block;width:100%;height:auto;aspect-ratio:1560/976;object-fit:contain;object-position:center;background:#201c23;-webkit-user-drag:none}
+.kit-room-captions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#1e1b20}
+.v6-hero .kit-caption{flex-direction:column;gap:2px;color:#fff;border-right:1px solid #ffffff1a;min-height:46px;padding:6px 3px;text-decoration:none;line-height:1.2}
+.v6-hero .kit-caption:hover{background:#46232d}
+.v6-hero .kit-caption span::before{display:none}
+.v6-hero .kit-pagination{display:flex;align-items:center;flex-shrink:0}
+.kit-position{font-size:12px;font-variant-numeric:tabular-nums;color:#eee}
+.hot-section .heading h2{font-weight:900;letter-spacing:-.055em}
+.latest-section{padding-top:calc(var(--pad) * .6)}
+@media(max-width:700px){
+  .v6-hero .kit-track{width:100%;max-width:none;margin:0}
+  .v6-hero .arsenal-showcase{padding-top:28px;padding-bottom:12px}
+  .v6-hero .copy{padding-bottom:10px}
+  .v6-hero .kit-caption{min-height:42px;font-size:10px;padding:6px 2px}
+  .v6-hero .kit-caption span{font-size:10px;line-height:1.25}
+  .v6-hero .kit-controls{gap:5px}
+  .v6-hero .kit-teams button{min-height:32px;padding:5px 9px}
+  .v6-hero .kit-pagination button{min-height:38px;min-width:38px}
+  .v6-hero .kit-mockup-note{margin-top:2px!important}
+}

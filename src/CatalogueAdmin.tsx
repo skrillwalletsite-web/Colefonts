@@ -8,7 +8,7 @@ import { CollectionAdmin } from "./CollectionAdmin";
 import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, type PreviewStyle, type LeagueId } from "./content";
 import { JerseyAdmin } from "./Admin";
 
-const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"0", published:false};
+const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"0", published:false,is_hot:false};
 const errorText = (e: unknown) => e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : "Request failed. Please try again.";
 const allowed = /\.(ttf|otf|woff|woff2)$/i;
 const filename = (file: File) => crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
@@ -107,7 +107,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     const matched=collections.find(c=>c.league===r.league&&sameCollection(c.name,r.club));
     setCustomClub(!matched);setFormVersion(v=>v+1);setEditing(r);setFont(null);setCover(null);setStoredSource(null);
     setRegion(r.league==="club"&&matched?collectionRegion(matched):"");
-    setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:String(r.price),published:r.published});
+    setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:String(r.price),published:r.published,is_hot:r.is_hot===true});
     setPreviewStyle(r.preview_metadata?{text:r.preview_metadata.text,number:r.preview_metadata.number,background:r.preview_metadata.background,foreground:r.preview_metadata.foreground}:teamStyle(r.league,r.club));
     setMessage("");setError("");document.getElementById("catalogue-form")?.scrollIntoView({behavior:"smooth"});
   }
@@ -120,7 +120,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     const prior=collections.find(c=>c.league==="club"&&c.name!==leagueWide&&sameCollection(c.name,form.club));
     const club=league==="club"?(prior?.name||""):league==="world-cup"?"Tournament-wide":league==="country"?"":leagueWide;
     setRegion(league==="club"&&prior?collectionRegion(prior):"");setCustomClub(false);
-    patch({league,club,season:editing?form.season:isNationalCollection(league)||league==="mls"?calendarSeasons[0]:seasons[0]});
+    patch({league,club,competition:league==="club"?"Champions League":"",season:editing?form.season:isNationalCollection(league)||league==="mls"?calendarSeasons[0]:seasons[0]});
     setPreviewStyle(teamStyle(league,club));
   }
   async function save(e: FormEvent) {
@@ -128,7 +128,8 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     if(loading || !collections.length){setError("Collection setup must load before saving.");return;}
     if(!collections.some(c=>"club_region" in c)){setError("Run CLUB_FONTS_PREVIEW_SETUP.sql in Supabase before saving this update.");return;}
     if(form.league==="club"&&(!collections.some(c=>c.league==="club"&&sameCollection(c.name,form.club))||(form.club===leagueWide&&!(editing?.league==="club"&&editing.club===leagueWide)))){setError("Select a club from Collections. Add new clubs there first.");return;}
-    if(isLeagueWideCategory(form.league)&&form.club!==leagueWide&&!(editing&&editing.league===form.league&&sameCollection(editing.club,form.club))){setError("Use Club Fonts for club-specific fonts.");return;}
+    if(isLeagueWideCategory(form.league)&&form.club!==leagueWide&&!(editing&&editing.league===form.league&&sameCollection(editing.club,form.club))){setError("Use UCL Fonts for club-specific fonts.");return;}
+    if(form.league==="country"&&editing?.league!=="country"){setError("Use World Cup Fonts for new national team uploads.");return;}
     if(!form.name.trim() || !form.club.trim()) {setError("Name and collection are required.");return;}
     if(!editing && !font) {setError("Choose an actual font file.");return;}
     if(font && (!allowed.test(font.name) || font.size > 10*1024*1024 || font.size === 0)) {setError("Use a TTF, OTF, WOFF or WOFF2 file up to 10 MB.");return;}
@@ -198,6 +199,17 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     if(failed.length)setError(failed.join(" | "));
     reset();await refresh();onChanged();
   }
+  async function toggleHot(r:FontRow) {
+    setBusy(true);setError("");setMessage("");
+    try {
+      const next=!r.is_hot;
+      const {error}=await supabase.from("font_catalogue").update({is_hot:next}).eq("id",r.id).select("id").single();
+      if(error)throw error;
+      if(editing?.id===r.id)patch({is_hot:next});
+      setMessage(next?"Featured in HOT FONTS.":"Removed from HOT FONTS.");
+      await refresh();onChanged();
+    }catch(e){setError(errorText(e));}finally{setBusy(false);}
+  }
   async function archive(r:FontRow) {
     if(!confirm("Unpublish "+r.name+"? The file and record will be kept.")) return;
     setBusy(true);setError("");setMessage("");
@@ -217,13 +229,13 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   return <div className="manage-layout">
     <form id="catalogue-form" className="manage-form" onSubmit={save}>
       <div className="row"><h2>{editing?"Edit font":"Upload font"}</h2>{editing && <button type="button" className="under" onClick={reset}>New font <Plus size={16}/></button>}</div>
-      <label>Font name<input required maxLength={120} value={form.name} placeholder="e.g. Madrid European 2017/18" onChange={e=>patch({name:e.target.value})}/></label>
-      <label>Category<select aria-label="Upload league" value={form.league} disabled={busy} onChange={e=>chooseLeague(e.target.value as LeagueId)}>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-      {isLeagueWideCategory(form.league)&&<p className="field-note">One league-wide font for all clubs in this league. Choose Club Fonts for team-specific lettering.</p>}
+      <label>Font name<input required maxLength={120} value={form.name} placeholder="e.g. Arsenal UCL 2026/27" onChange={e=>patch({name:e.target.value})}/></label>
+      <label>Category<select aria-label="Upload league" value={form.league} disabled={busy} onChange={e=>chooseLeague(e.target.value as LeagueId)}>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}{editing?.league==="country"&&<option value="country">Legacy country (existing only)</option>}</select></label>
+      {isLeagueWideCategory(form.league)&&<p className="field-note">One league-wide font for all clubs in this league. Choose UCL Fonts for team-specific lettering.</p>}
       {form.league==="club"&&<label>Club country<select aria-label="Upload club country" value={region} disabled={busy} onChange={e=>{setRegion(e.target.value);patch({club:""});setPreviewStyle(teamStyle(form.league,""));}}><option value="">All countries</option>{availableRegions.map(r=><option key={r}>{r}</option>)}</select></label>}
       <label>{form.league==="world-cup"?"World Cup collection / national team":form.league==="country"?"Country / national team":form.league==="club"?"Club":"League collection"}<select aria-label="Upload club" disabled={busy} value={isCustomClub?"__custom":match?.name||""} onChange={e=>{const custom=e.target.value==="__custom";setCustomClub(custom);const club=custom?"":e.target.value;patch({club});setPreviewStyle(teamStyle(form.league,club));}}><option value="">Select collection</option>{clubChoices.map(c=><option key={c.normalized_name} value={c.name}>{c.name}{c.enabled?"":" (Hidden)"}</option>)}{!isLeagueWideCategory(form.league)&&form.league!=="club"&&<option value="__custom">Add custom team</option>}</select></label>
       {form.league==="club"&&<p className="field-note">Add new clubs, countries and crests in Collections.</p>}
-      {editing&&isLeagueWideCategory(form.league)&&form.club!==leagueWide&&<p className="sample-note">This older upload has a club-specific collection. Select Club Fonts to move it to the new club directory, or select League-wide if it is shared by the league.</p>}
+      {editing&&isLeagueWideCategory(form.league)&&form.club!==leagueWide&&<p className="sample-note">This older upload has a club-specific collection. Select UCL Fonts to move it to the new club directory, or select League-wide if it is shared by the league.</p>}
       {isCustomClub&&<label>Custom collection name<input required maxLength={100} value={form.club} onChange={e=>{patch({club:e.target.value});setPreviewStyle(teamStyle(form.league,e.target.value));}}/></label>}
       {match&&!match.enabled&&<p className="sample-note">This collection is hidden. Publishing the font will not make it visible until you enable the collection.</p>}
       <label>Year / season<input aria-label="Upload season" required list="seasons" pattern="[0-9]{4}(/[0-9]{2})?" placeholder={calendar?"2026":"2025/26"} value={form.season} onChange={e=>patch({season:e.target.value})}/><datalist id="seasons">{yearSuggestions.map(y=><option key={y} value={y}/>)}</datalist></label>
@@ -234,6 +246,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <p className="field-note">The preview uses A–Z and 0–9 with collection colors. Missing glyphs are omitted, never substituted.</p>
       <PreviewStudio source={font||storedSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
       <label>Optional private artwork (admin archive only)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <span className="field-note">Existing artwork is kept privately.</span>}</label>
+      <label className="check-label"><input type="checkbox" checked={form.is_hot} onChange={e=>patch({is_hot:e.target.checked})}/> Feature in HOT FONTS</label>
       <label className="check-label"><input type="checkbox" checked={form.published} onChange={e=>patch({published:e.target.checked})}/> Publish on storefront</label>
       <button className="cta" disabled={busy}><Upload size={18}/> {busy?"Saving…":editing?"Save changes":"Save font"}</button>
       <p className="field-note">Only upload fonts and imagery you have permission to distribute. Paid files stay private until payment is implemented.</p>
@@ -246,8 +259,8 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
         {hasProtectedPreview(r)&&previewUrls.get(r.preview_path!)&&<img src={previewUrls.get(r.preview_path!)} alt="Watermarked preview"/>}
-        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {needsWatermarkRefresh(r)?"Watermark refresh needed":"Protected preview"}</span></div>
-        <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
+        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.is_hot?"🔥 Hot · ":""}{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {needsWatermarkRefresh(r)?"Watermark refresh needed":"Protected preview"}</span></div>
+        <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>toggleHot(r)}>{r.is_hot?"Remove hot":"🔥 Feature"}</button><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
       </article>)}
     </div>
   </div>

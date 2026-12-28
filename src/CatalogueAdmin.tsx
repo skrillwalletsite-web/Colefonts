@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Upload, LogOut, Pencil, Archive, Search } from "lucide
 import { supabase } from "./supabaseClient";
 import { PreviewStudio } from "./PreviewStudio";
 import { generateFontPreviews } from "./fontPreview";
-import { seasons, calendarSeasons, worldCupSeasons, leagueWide, PREVIEW_BUCKET, hasProtectedPreview, signPreviews, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
+import { seasons, calendarSeasons, worldCupSeasons, leagueWide, PREVIEW_BUCKET, hasProtectedPreview, needsWatermarkRefresh, signPreviews, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
 import { CollectionAdmin } from "./CollectionAdmin";
 import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, type PreviewStyle, type LeagueId } from "./content";
 import { JerseyAdmin } from "./Admin";
@@ -171,9 +171,9 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   // Upgrade older published or draft records without replacing their original font,
   // price, collection, publish flag, or private legacy artwork.
   async function regenerateLegacy(){
-    const pending=rows.filter(r=>!hasProtectedPreview(r));
+    const pending=rows.filter(needsWatermarkRefresh);
     if(!pending.length)return;
-    if(!confirm("Generate protected A–Z previews for "+pending.length+" older fonts? Original files and publish settings will stay unchanged."))return;
+    if(!confirm("Refresh A–Z previews with one centered watermark for "+pending.length+" fonts? Original files and publish settings will stay unchanged."))return;
     setBusy(true);setError("");setMessage("");
     let succeeded=0;const failed:string[]=[];
     for(let i=0;i<pending.length;i++){
@@ -194,7 +194,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       }
     }
     setMigrationProgress("");setBusy(false);
-    setMessage(succeeded+" protected previews generated. "+(failed.length?failed.length+" failed; retry or edit those fonts.":"All older previews are up to date."));
+    setMessage(succeeded+" preview watermarks refreshed. "+(failed.length?failed.length+" failed; retry or edit those fonts.":"All previews are up to date."));
     if(failed.length)setError(failed.join(" | "));
     reset();await refresh();onChanged();
   }
@@ -241,12 +241,12 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     </form>
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
-      {rows.some(r=>!hasProtectedPreview(r))&&<div className="migration-note"><p>{rows.filter(r=>!hasProtectedPreview(r)).length} fonts need protected previews. Older images are hidden from the storefront until upgraded.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Generate all protected previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
+      {rows.some(needsWatermarkRefresh)&&<div className="migration-note"><p>{rows.filter(needsWatermarkRefresh).length} fonts need the cleaner centered watermark. Current protected previews remain available until replaced; older unprotected previews stay hidden.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Refresh all preview watermarks</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
         {hasProtectedPreview(r)&&previewUrls.get(r.preview_path!)&&<img src={previewUrls.get(r.preview_path!)} alt="Watermarked preview"/>}
-        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {hasProtectedPreview(r)?"Protected preview":"Preview upgrade needed"}</span></div>
+        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {needsWatermarkRefresh(r)?"Watermark refresh needed":"Protected preview"}</span></div>
         <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
       </article>)}
     </div>

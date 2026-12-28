@@ -1,0 +1,26 @@
+COLEFONTS V5 — 7 CLUBS / 21 JERSEYS / LIGUE 1
+
+1. FIRST: Supabase > your ColeFonts project > SQL Editor > New query.
+   Open COLEFONTS_V5_LIGUE1_SETUP.sql in Notepad, copy ALL the SQL, paste and click Run.
+   Only use this new SQL. Do NOT run SUPABASE_SETUP.sql on your existing site.
+
+2. Extract ColeFonts-V5-Dressing-Room-Update.zip.
+   GitHub Desktop > Current repository: Colefonts > Repository > Show in Explorer.
+   Copy the extracted contents (not the ZIP or enclosing folder) into that repository.
+   Replace matching files. Keep your .git folder and existing .env / Vercel variables.
+
+3. In GitHub Desktop commit to your existing branch:
+   ColeFonts V5 dressing rooms and Ligue 1
+   Push origin. Wait for Vercel deployment Ready.
+
+4. Open https://colefonts.vercel.app on phone and desktop.
+   Check the club buttons, carousel and Ligue 1 in the menu.
+   In /#admin check Font catalogue > Ligue 1 > League-wide.
+   Existing upload files, prices, visibility and user accounts are preserved by the SQL.
+   No new environment variables. No new project or database.
+
+V5 images are edited jersey mockups based on your approved references, not verified official
+kit lettering. The single centered A-Z/0-9 specimen watermark remains unchanged.
+
+Production build and static checks passed. Browser interaction and live Supabase
+have not been verified for this version; test them on your deployment.

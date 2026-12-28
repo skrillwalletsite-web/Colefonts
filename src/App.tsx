@@ -11,6 +11,8 @@ import {
   Menu,
   Minus,
   Plus,
+  Play,
+  Pause,
   Search,
   ShoppingBag,
   Shirt,
@@ -60,6 +62,7 @@ const leagueImages: Partial<Record<NavigationMark, string>> = {
   laliga: "/images/leagues/laliga.png",
   "serie-a": "/images/leagues/serie-a.png",
   bundesliga: "/images/leagues/bundesliga.png",
+  "ligue-1": "/images/leagues/ligue-1.png",
   "saudi-pro-league": "/images/leagues/saudi-pro-league.png",
   mls: "/images/leagues/mls.png",
   "world-cup": "/images/leagues/world-cup.png",
@@ -497,33 +500,135 @@ function Footer({ open }: { open: (s: string) => void }) {
   );
 }
 
+// V5 — approved dressing-room mockups. Each image contains three equal-width bays.
+const KIT_TEAMS = [
+  {id:"arsenal",label:"Arsenal",name:"Arsenal",club:"Arsenal",region:"England",league:"premier-league",player:"COLE 27",competitions:["Premier League","Champions League","Champions League"],leagueKit:0},
+  {id:"barcelona",label:"Barça",name:"Barcelona",club:"Barcelona",region:"Spain",league:"laliga",player:"LAMINE YAMAL 10",competitions:["LaLiga","Champions League","Champions League"],leagueKit:0},
+  {id:"bayern",label:"Bayern",name:"Bayern Munich",club:"Bayern München",region:"Germany",league:"bundesliga",player:"KANE 9",competitions:["Bundesliga","Champions League","Champions League"],leagueKit:0},
+  {id:"inter",label:"Inter",name:"Inter Milan",club:"Inter Milan",region:"Italy",league:"serie-a",player:"LAUTARO MARTÍNEZ 10",competitions:["Serie A","Champions League","Champions League"],leagueKit:0},
+  {id:"psg",label:"PSG",name:"Paris Saint-Germain",club:"Paris Saint-Germain",region:"France",league:"ligue-1",player:"DEMBÉLÉ 10",competitions:["Ligue 1","Champions League","Champions League"],leagueKit:0},
+  {id:"al-nassr",label:"Al Nassr",name:"Al Nassr",club:"Al Nassr",region:"Saudi Arabia",league:"saudi-pro-league",player:"RONALDO 7",competitions:["Super Cup","Saudi Pro League","Club lettering"],leagueKit:1},
+  {id:"inter-miami",label:"Inter Miami",name:"Inter Miami",club:"Inter Miami",region:"United States",league:"mls",player:"MESSI 10",competitions:["MLS","MLS","MLS"],leagueKit:-1},
+] as const;
+const KIT_NAMES=["Home","Away","Third"] as const;
+const KITS=KIT_TEAMS.flatMap((team,teamIndex)=>KIT_NAMES.map((name,position)=>({
+  ...team,teamIndex,name,position,competition:team.competitions[position],
+  link:team.leagueKit===-1||position===team.leagueKit?leagueLink(team.league):leagueLink("club",team.club,team.region),
+  image:"/images/"+team.id+"-2627-hero.webp"
+})));
+const KIT_COUNT=KITS.length;
+const wrapKit=(index:number)=>((index%KIT_COUNT)+KIT_COUNT)%KIT_COUNT;
+const desktopKits=()=>window.matchMedia("(min-width: 701px)").matches;
+
 function Hero() {
-  const kits=[
-    {name:"Home",competition:"Premier League",link:leagueLink("premier-league"),position:0},
-    {name:"Away",competition:"Champions League",link:leagueLink("club","Arsenal","England"),position:1},
-    {name:"Third",competition:"Champions League",link:leagueLink("club","Arsenal","England"),position:2}
-  ];
-  const [active,setActive]=useState(0);
   const slider=useRef<HTMLDivElement>(null);
-  function selectKit(index:number) {
-    const el=slider.current,child=el?.children[index] as HTMLElement|undefined;
-    if(el&&child)el.scrollTo({left:index*el.clientWidth,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-    setActive(index);
+  const activeRef=useRef(0);
+  const settle=useRef<number|undefined>(undefined);
+  // While smooth scrolling, keep the intended selection instead of intermediate positions.
+  const pending=useRef<number|null>(null);
+  const [active,setActive]=useState(0);
+  const [paused,setPaused]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [reduced,setReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [interacting,setInteracting]=useState(false);
+  const [focused,setFocused]=useState(false);
+  const [visible,setVisible]=useState(true);
+  const [tick,setTick]=useState(0);
+  const [inView,setInView]=useState(true);
+  const selected=KITS[active];
+  const width=(el:HTMLDivElement)=>el.firstElementChild?.getBoundingClientRect().width||el.clientWidth||1;
+  // Desktop stays in a single coherent dressing room. Mobile shows one jersey at a time.
+  const physicalFor=(index:number)=>desktopKits()?Math.floor(index/3)*3:index;
+  function setSelected(index:number){
+    const logical=wrapKit(index);
+    activeRef.current=logical;setActive(logical);
   }
-  return <section className="hero arsenal-hero">
+  function moveTo(index:number,animate=true){
+    const el=slider.current;if(!el)return;
+    const target=Math.max(0,Math.min(KIT_COUNT,index));
+    const physical=physicalFor(target);
+    if(settle.current!==undefined)window.clearTimeout(settle.current);
+    pending.current=null;
+    setSelected(target);
+    if(target===KIT_COUNT&&(!animate||reduced)){
+      el.scrollTo({left:0,behavior:"instant"});
+    }else if(Math.abs(el.scrollLeft-width(el)*physical)>1){
+      pending.current=target;
+      el.scrollTo({left:width(el)*physical,behavior:animate&&!reduced?"smooth":"instant"});
+    }
+    setTick(n=>n+1);
+  }
+  function onTrackScroll(){
+    const el=slider.current;if(!el)return;
+    if(settle.current!==undefined)window.clearTimeout(settle.current);
+    settle.current=window.setTimeout(()=>{
+      const track=slider.current;if(!track)return;
+      const raw=Math.round(track.scrollLeft/width(track));
+      const physical=physicalFor(raw);
+      const target=pending.current;
+      pending.current=null;
+      if(physical>=KIT_COUNT){
+        setSelected(0);track.scrollTo({left:0,behavior:"instant"});
+      }else if(target!==null&&physical===physicalFor(target)){
+        setSelected(target);
+      }else if(physical!==physicalFor(activeRef.current)){
+        setSelected(physical);
+      }
+      setTick(n=>n+1);
+    },170);
+  }
+  useEffect(()=>{
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change=()=>{setReduced(media.matches);if(media.matches)setPaused(true)};
+    media.addEventListener("change",change);
+    const visibility=()=>setVisible(!document.hidden);
+    document.addEventListener("visibilitychange",visibility);visibility();
+    const el=slider.current;
+    const observer=new IntersectionObserver(entries=>setInView(entries[0]?.isIntersecting??true),{threshold:.15});
+    if(el)observer.observe(el);
+    let previousWidth=el?.clientWidth||0;
+    let previousDesktop=desktopKits();
+    const resize=new ResizeObserver(()=>{if(el&&(el.clientWidth!==previousWidth||desktopKits()!==previousDesktop)){
+      previousWidth=el.clientWidth;previousDesktop=desktopKits();pending.current=null;
+      el.scrollTo({left:physicalFor(activeRef.current)*width(el),behavior:"instant"});
+    }});
+    if(el)resize.observe(el);
+    return()=>{media.removeEventListener("change",change);document.removeEventListener("visibilitychange",visibility);observer.disconnect();resize.disconnect();if(settle.current!==undefined)window.clearTimeout(settle.current)};
+  },[]);
+  useEffect(()=>{
+    if(paused||interacting||focused||!visible||!inView)return;
+    const timer=window.setTimeout(()=>moveTo(activeRef.current+1),5000);
+    return()=>window.clearTimeout(timer);
+  },[active,paused,interacting,focused,visible,inView,tick,reduced]);
+  const selectKit=(index:number)=>moveTo(index);
+  const displayed=[...KITS,...KITS.slice(0,3)];
+  return <section className="hero arsenal-hero dressing-room-hero">
     <div className="copy"><small>Football fonts &amp; namesets</small><h1>Give the<br className="desktop-break"/> game your <em>type.</em></h1><p>Discover football lettering, numbers and namesets from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a></div></div>
-    <div className="arsenal-showcase">
-      <span className="arsenal-season">Arsenal 26/27</span>
-      <div className="kit-track" ref={slider} onScroll={e=>{const el=e.currentTarget;if(el.clientWidth>0)setActive(Math.max(0,Math.min(2,Math.round(el.scrollLeft/el.clientWidth))));}}>
-        {kits.map(kit=><a key={kit.name} href={kit.link} className="kit-slide" aria-label={"Browse "+kit.competition+" fonts, Arsenal "+kit.name+" kit"}>
-          <div className="kit-photo" role="img" aria-label={"Arsenal 2026/27 "+kit.name+" shirt back, COLE 27"} style={{backgroundPosition:kit.position*50+"% center"}}/>
-          <span className="kit-caption"><strong>{kit.name}</strong><span>{kit.competition}</span></span>
+    <div className="arsenal-showcase" aria-label="Club dressing-room kit showcase" role="region" aria-roledescription="carousel"
+      onFocusCapture={e=>{if(e.target.matches(":focus-visible"))setFocused(true)}}
+      onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false)}}>
+      <span className="arsenal-season">{KIT_TEAMS[selected.teamIndex].name} · {selected.name}</span>
+      <div className="kit-track" ref={slider} onScroll={onTrackScroll}
+        onPointerDown={()=>{pending.current=null;setInteracting(true)}}
+        onPointerUp={()=>{setInteracting(false);setTick(n=>n+1)}}
+        onPointerCancel={()=>setInteracting(false)}
+        onPointerLeave={()=>setInteracting(false)}>
+        {displayed.map((kit,i)=><a key={kit.id+"-"+kit.position+"-"+i} href={kit.link} className={"kit-slide"+(i%KIT_COUNT===active?" kit-current":"")} data-group-start={kit.position===0?"true":undefined} aria-hidden={i>=KIT_COUNT?true:undefined} tabIndex={i>=KIT_COUNT?-1:undefined} aria-label={"Browse "+kit.competition+" fonts, "+KIT_TEAMS[kit.teamIndex].name+" "+kit.name+" kit"} draggable={false}>
+          <div className="kit-photo" role="img" aria-label={KIT_TEAMS[kit.teamIndex].name+" "+kit.name+" shirt mockup, "+kit.player} style={{backgroundImage:'url("'+kit.image+'")',backgroundPosition:kit.position*50+"% center"}}/>
+          <span className="kit-caption"><strong>{kit.label} · {kit.name}</strong><span>{kit.competition}</span></span>
         </a>)}
       </div>
-      <div className="kit-pagination" aria-label="Select jersey preview">{kits.map((kit,i)=><button key={kit.name} type="button" aria-label={"Show "+kit.name+" kit"} aria-pressed={active===i} onClick={()=>selectKit(i)}><span/></button>)}</div>
+      <div className="kit-controls">
+        <div className="kit-teams" aria-label="Choose a club">{KIT_TEAMS.map((team,i)=><button key={team.id} type="button" aria-pressed={selected.teamIndex===i} onClick={()=>selectKit(i*3)}>{team.label}</button>)}</div>
+        <div className="kit-pagination" aria-label="Select jersey preview">
+          {KIT_NAMES.map((name,i)=><button key={name} type="button" aria-label={"Show "+KIT_TEAMS[selected.teamIndex].name+" "+name+" kit"} aria-pressed={selected.position===i} onClick={()=>selectKit(selected.teamIndex*3+i)}><span/></button>)}
+          <button type="button" className="kit-playback" aria-label={paused?"Play jersey carousel":"Pause jersey carousel"} title={paused?"Play carousel":"Pause carousel"} onClick={()=>setPaused(v=>!v)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>
+        </div>
+      </div>
+      <p className="kit-mockup-note">Kit illustrations · 2026/27 collection</p>
     </div>
   </section>;
 }
+
 function Home() {
   const catalog=useContext(Catalogue);
   const [q,setQ]=useState("");

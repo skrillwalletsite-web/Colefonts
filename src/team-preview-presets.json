@@ -1333,6 +1333,13 @@
       "background": "#152742",
       "foreground": "#f6d889",
       "reference": "Tournament-wide typography example"
+    },
+    "ligue-1": {
+      "text": "MATCHDAY",
+      "number": "10",
+      "background": "#0b45b8",
+      "foreground": "#ffffff",
+      "reference": "ColeFonts neutral Ligue 1 collection palette"
     }
   }
 }

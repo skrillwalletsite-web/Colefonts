@@ -16,6 +16,7 @@ export type LeagueId =
   | "laliga"
   | "bundesliga"
   | "serie-a"
+  | "ligue-1"
   | "saudi-pro-league"
   | "mls"
   | "country"
@@ -48,6 +49,11 @@ export const leagues: {
     note: "German precision — sharp, engineered, built for numbers.",
   },
   {
+    id: "ligue-1",
+    name: "Ligue 1",
+    note: "French league namesets and matchday lettering.",
+  },
+  {
     id: "saudi-pro-league",
     name: "Saudi Pro League",
     note: "Modern Middle-Eastern league style, sleek and tall.",
@@ -76,14 +82,15 @@ export const leagues: {
 
 export const publicLeagues = leagues;
 export const isNationalCollection = (league: string) => league === "country" || league === "world-cup";
-export const isLeagueWideCategory = (league: string) => ["premier-league","laliga","serie-a","bundesliga","saudi-pro-league","mls"].includes(league);
+export const isLeagueWideCategory = (league: string) => ["premier-league","laliga","serie-a","bundesliga","ligue-1","saudi-pro-league","mls"].includes(league);
 export const adminLeagueName = (id: LeagueId) => leagueName(id);
 export const clubDirectorySeed = clubSeed;
 export const clubRegions = [...new Set(clubSeed.map(c=>c.region))];
 export const normalizeName = (s:string) => s.normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase();
 export const findClub = (name:string) => clubSeed.find(c=>normalizeName(c.name)===normalizeName(name));
 export type PreviewStyle = { text: string; number: string; background: string; foreground: string };
-export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number };
+export const PREVIEW_WATERMARK_STYLE = "center-v1";
+export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number; watermarkStyle?:string };
 type PlayerPreset = PreviewStyle & { reference: string };
 const playerPresets = teamPresets as {clubs: Record<string,PlayerPreset>; countries: Record<string,PlayerPreset>; leagues:Record<string,PlayerPreset>};
 const teamKey = (name:string)=>normalizeName(name).replace(/[’']/g,"");

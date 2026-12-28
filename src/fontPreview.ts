@@ -1,5 +1,5 @@
 import type { Font as ParsedFont, Glyph } from "fontkit";
-import type { PreviewStyle, PreviewMetadata } from "./content";
+import { PREVIEW_WATERMARK_STYLE, type PreviewStyle, type PreviewMetadata } from "./content";
 
 export const PREVIEW_VERSION = 4;
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -36,20 +36,16 @@ function drawText(ctx:CanvasRenderingContext2D,font:ParsedFont,text:string,x:num
   for(const {g,ox,oy} of items){ctx.save();ctx.translate(ox,oy);ctx.fill(new Path2D(g.path.toSVG()));ctx.restore();}
   ctx.restore();
 }
-// The watermark is drawn into the actual image AFTER glyphs, not a removable HTML overlay.
-// Staggered diagonal repetitions cover all regions including the numbers.
+// Single wordmark baked into the raster AFTER the actual glyphs. The two-tone
+// stroke remains visible on both dark and light club colors without tiling.
 function watermark(ctx:CanvasRenderingContext2D,w:number,h:number) {
   ctx.save();
-  ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/7);
-  ctx.font="800 23px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.lineJoin="round";ctx.lineWidth=2.3;
-  for(let row=-7;row<=7;row++){
-    for(let col=-5;col<=5;col++){
-      const x=col*158+(row%2)*79,y=row*57;
-      ctx.strokeStyle="rgba(0,0,0,.45)";ctx.strokeText("COLEFONTS",x,y);
-      ctx.fillStyle="rgba(255,255,255,.48)";ctx.fillText("COLEFONTS",x,y);
-    }
-  }
+  ctx.translate(w/2,h/2);
+  ctx.font="800 68px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.lineJoin="round";ctx.lineWidth=2.4;
+  const maxWidth=w*.82;
+  ctx.strokeStyle="rgba(0,0,0,.30)";ctx.strokeText("COLEFONTS",0,0,maxWidth);
+  ctx.fillStyle="rgba(255,255,255,.32)";ctx.fillText("COLEFONTS",0,0,maxWidth);
   ctx.restore();
 }
 export async function generateFontPreviews(source:Blob,style:PreviewStyle):Promise<GeneratedPreview>{
@@ -75,5 +71,5 @@ export async function generateFontPreviews(source:Blob,style:PreviewStyle):Promi
   watermark(ctx,w,h);
   const thumbnail=await new Promise<Blob>((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Could not create preview image.")),"image/png"));
   const missing=ALPHABET.length+DIGITS.length-all.length;
-  return {thumbnail,metadata:{...style,text:ALPHABET,number:DIGITS,actualText:upper,actualNumber:digits,characters:all,glyphCount:all.length,version:PREVIEW_VERSION},note:missing?missing+" unsupported characters omitted; no substitute glyphs used.":""};
+  return {thumbnail,metadata:{...style,text:ALPHABET,number:DIGITS,actualText:upper,actualNumber:digits,characters:all,glyphCount:all.length,version:PREVIEW_VERSION,watermarkStyle:PREVIEW_WATERMARK_STYLE},note:missing?missing+" unsupported characters omitted; no substitute glyphs used.":""};
 }

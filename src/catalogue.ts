@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient";
-import { fonts, leagues, leagueName, findClub, defaultPreviewStyle, type PreviewStyle, type Font, type LeagueId, type PreviewMetadata } from "./content";
+import { fonts, leagues, leagueName, findClub, defaultPreviewStyle, PREVIEW_WATERMARK_STYLE, type PreviewStyle, type Font, type LeagueId, type PreviewMetadata } from "./content";
 
 export const leagueWide = "League-wide";
 export type CollectionRow = {league: LeagueId; name: string; normalized_name: string; enabled: boolean; club_region?: string; crest_path?: string|null; preview_style?:PreviewStyle|null};
@@ -35,6 +35,7 @@ export type FontRow = {
 };
 export const PREVIEW_BUCKET = "font-previews-v4";
 export const hasProtectedPreview = (row:FontRow) => row.preview_metadata?.version === 4 && !!row.preview_path?.startsWith("v4/");
+export const needsWatermarkRefresh = (row:FontRow) => !hasProtectedPreview(row) || row.preview_metadata?.watermarkStyle !== PREVIEW_WATERMARK_STYLE;
 export async function signAsset(bucket:string,path:string):Promise<string|undefined>{
   const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,600);
   return !error?data?.signedUrl:undefined;

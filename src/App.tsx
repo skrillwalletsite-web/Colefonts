@@ -7,10 +7,7 @@ import {
   Globe2,
   Layers3,
   Shield,
-  Download,
   Menu,
-  Minus,
-  Plus,
   Play,
   Pause,
   Search,
@@ -20,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  fonts,
   leagues,
   publicLeagues,
   isNationalCollection,
@@ -28,6 +24,7 @@ import {
   clubRegions,
   normalizeName,
   licenses,
+  fontPriceLabel,
   fontLink,
   leagueName,
   shop,
@@ -36,14 +33,15 @@ import {
 } from "./content";
 import { ClubCrest } from "./ClubCrest";
 import { CatalogueAdmin } from "./CatalogueAdmin";
-import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, getFreeFile, selectHotFonts, seasons, calendarSeasons, worldCupSeasons, type CollectionRow } from "./catalogue";
+import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, selectHotFonts, seasons, calendarSeasons, worldCupSeasons, type CollectionRow } from "./catalogue";
 import "@fontsource-variable/dm-sans";
+import "@fontsource/archivo-black/latin-400.css";
 
 type Line = { fontId: number | string; licenseId: number; qty: number };
 type Add = (font: Font, licenseId: number, qty?: number) => void;
 const Catalogue = createContext<Font[]>([]);
 const Collections = createContext<CollectionRow[]>([]);
-const linePrice = (l: Line, catalog: Font[]) => l.licenseId === 0 ? 0 : (catalog.find(f=>f.id===l.fontId&&!!f.sourcePath)?.price || 0)*l.qty;
+const linePrice=(l:Line,catalog:Font[])=>catalog.some(f=>f.id===l.fontId&&!!f.sourcePath)?1:0;
 const leagueLink = (league: string, club?: string, region?:string) => "#fonts?" + new URLSearchParams({league, ...(club ? {club} : {}), ...(region ? {region} : {})}).toString();
 const links = (
   <>
@@ -143,8 +141,8 @@ function CountryFlag({name}: {name:string}){
   const flag=tag ? String.fromCodePoint(0x1f3f4,...Array.from(tag,c=>0xe0000+c.charCodeAt(0)),0xe007f) : code ? String.fromCodePoint(...Array.from(code,c=>0x1f1e6+c.charCodeAt(0)-65)) : null;
   return <span className="country-flag" aria-hidden="true">{flag || <Globe2 size={19}/>}</span>;
 }
-function Brand({menu=false}:{menu?:boolean}) {
-  return <a href="#home" className={"logo"+(menu?" menu-brand":"")} aria-label="ColeFonts home">COLE<span>F<img className="logo-ball" src="/images/colefonts-ball.webp" alt="" width={128} height={128}/>NTS</span></a>;
+function Brand({menu=false,href="#home"}:{menu?:boolean;href?:string}) {
+  return <a href={href} className={"logo"+(menu?" menu-brand":"")} aria-label="ColeFonts home">COLE<span>F<img className="logo-ball" src="/images/colefonts-ball.webp" alt="" width={128} height={128}/>NTS</span></a>;
 }
 const logo=<Brand/>;
 const browse = (
@@ -153,24 +151,6 @@ const browse = (
   </a>
 );
 
-function Stepper({ qty, set }: { qty: number; set: (n: number) => void }) {
-  return (
-    <div className="step">
-      <button
-        aria-label="Decrease quantity"
-        disabled={qty === 1}
-        onClick={() => set(qty - 1)}
-      >
-        <Minus />
-      </button>
-      {qty}
-      <button aria-label="Increase quantity" onClick={() => set(qty + 1)}>
-        <Plus />
-      </button>
-    </div>
-  );
-}
-
 function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
   const src=f.previewImage;
   const [failed,setFailed]=useState(false);
@@ -178,7 +158,7 @@ function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
   return <div className={"typography-art"+(detail?" typography-detail":"")}>
     {src&&!failed?<img className="type-preview-image" src={src} alt={f.name+" — watermarked alphabet A–Z and numbers 0–9"} loading={detail?"eager":"lazy"} draggable={false} onError={()=>setFailed(true)}/>:
       <div className="type-preview-pending"><Layers3 size={38}/><span>Protected preview coming soon</span></div>}
-    {!detail&&<span className="type-price-tag">{f.sourcePath?(f.free?"Free":"Premium"):"Reference"}</span>}
+    {!detail&&<span className="type-price-tag">{f.sourcePath?"Font":"Reference"}</span>}
   </div>;
 }
 function FontCard({f}: {f: Font; add?: Add}) {
@@ -188,28 +168,13 @@ function FontCard({f}: {f: Font; add?: Add}) {
       <div className="font-card-info">
         <small>{leagueName(f.league)} · {seasonLabel(f)}</small>
         <h3>{f.name}</h3><p>{clubLabel(f)}{f.competition?" · "+f.competition:""}</p>
-        <div className="row card-bottom"><b>{!f.sourcePath?"Coming soon":f.free ? "Free download" : "$" + f.price.toFixed(2)}</b><span>View font <ArrowRight size={17}/></span></div>
+        <div className="row card-bottom"><b className="fixed-card-price">{fontPriceLabel()}{!f.sourcePath&&<small>Coming soon</small>}</b><span>View font <ArrowRight size={17}/></span></div>
       </div>
     </a>
   </article>;
 }
 function Detail({f,add}: {f:Font;add:Add}) {
   const catalog = useContext(Catalogue);
-  const [notice,setNotice]=useState("");
-  const [busy,setBusy]=useState(false);
-  async function download() {
-    setBusy(true);setNotice("");
-    try {
-      const url=await getFreeFile(f);
-      // Fetch into a Blob so cross-origin links download rather than navigate.
-      const response=await fetch(url);
-      if(!response.ok) throw new Error("Download unavailable. Please try again.");
-      const blob=await response.blob();
-      const href=URL.createObjectURL(blob);const a=document.createElement("a");a.href=href;
-      a.download=f.name.replace(/[^a-zA-Z0-9 _-]/g,"").replaceAll(" ","-")+"."+(f.sourcePath||f.file).split(".").pop();
-      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),10000);setNotice("Download started.");
-    } catch(e){setNotice(e instanceof Error?e.message:"Download failed.");}finally{setBusy(false);}
-  }
   return <section className="page detail-page">
     <a href={leagueLink(f.league)} className="back"><ArrowLeft/> {leagueName(f.league)}</a>
     <div className="split detail-split"><div>
@@ -217,11 +182,10 @@ function Detail({f,add}: {f:Font;add:Add}) {
       <p className="field-note preview-protection-note"><Shield size={16}/> Watermarked A–Z and 0–9 specimen. Only supported characters are shown.</p>
     </div><div>
       <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}{f.competition?" · "+f.competition:""}</small>
-      <h1>{f.name}</h1><h2 className="detail-price">{!f.sourcePath?"Preview only":f.free?"Free":"$"+f.price.toFixed(2)}</h2>
-      <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&!f.free&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
+      <h1>{f.name}</h1><h2 className="detail-price">{fontPriceLabel()}</h2>
+      <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
       {!f.sourcePath && <p className="sample-note">Illustrative reference, not a verified official font. The original uploaded font will replace this sample.</p>}
-      {!f.sourcePath ? <a className="cta" href={leagueLink(f.league,clubLabel(f))}>Browse collection <ArrowRight/></a> : f.free ? <button className="cta" disabled={busy} onClick={download}><Download size={20}/>{busy?"Preparing…":"Download font"}</button> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
-      {notice && <p role="status">{notice}</p>}
+      {!f.sourcePath ? <a className="cta" href={leagueLink(f.league,clubLabel(f))}>Browse collection <ArrowRight/></a> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
       <details><summary>Font details</summary><p>{clubLabel(f)} · {seasonLabel(f)}. Only use files according to the applicable font licence.</p></details>
     </div></div>
     <div className="heading"><h2>More football fonts</h2></div><div className="grid">{catalog.filter(x=>x.id!==f.id).slice(0,4).map(x=><FontCard key={x.id} f={x}/>)}</div>
@@ -238,7 +202,6 @@ function Listing({page}: {page:string}) {
   const [region,setRegion]=useState(params.get("region")||"all");
   const [season,setSeason]=useState("all");
   const [query,setQuery]=useState(params.get("q")||"");
-  const [price,setPrice]=useState("all");
   const leagueWideView=isLeagueWideCategory(league);
   const inClubDirectory=league==="club";
   const availableRegions=[...new Set(collections.filter(c=>c.league==="club"&&c.name!==leagueWide).map(collectionRegion))].sort();
@@ -249,7 +212,7 @@ function Listing({page}: {page:string}) {
     (leagueWideView?(club!=="all"&&club!==leagueWide?sameCollection(clubLabel(f),club):sameCollection(clubLabel(f),leagueWide)):true));
   const suggested=league==="world-cup"?worldCupSeasons:league==="mls"?calendarSeasons:league==="all"?[...seasons,...calendarSeasons,...worldCupSeasons]:seasons;
   const seasonOptions=Array.from(new Set([...suggested,...scoped.filter(f=>club==="all"||sameCollection(clubLabel(f),club)).map(seasonLabel).filter(Boolean)])).sort().reverse();
-  const shown=scoped.filter(f=>(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&(price==="all"||(!!f.sourcePath&&(price==="free"?f.free:!f.free)))&&matchesFont(f,query));
+  const shown=scoped.filter(f=>(club==="all"||sameCollection(clubLabel(f),club))&&(season==="all"||seasonLabel(f)===season)&&matchesFont(f,query));
   const changeLeague=(id:string)=>{setLeague(id);setClub(isLeagueWideCategory(id)?leagueWide:"all");setRegion("all");setSeason("all");};
   const selectedClub=inClubDirectory&&club!=="all"?eligibleCollections.find(c=>sameCollection(c.name,club)):undefined;
   return <section className="page catalogue-page">
@@ -266,14 +229,13 @@ function Listing({page}: {page:string}) {
       {inClubDirectory&&<label>Club country<select aria-label="Club country" value={region} onChange={e=>{setRegion(e.target.value);setClub("all");setSeason("all");}}><option value="all">All countries</option>{availableRegions.map(r=><option key={r}>{r}</option>)}</select></label>}
       {!leagueWideView&&<label>{inClubDirectory?"Club":isNationalCollection(league)?"Country / team":"Club / country"}<select aria-label="Club" value={hiddenClub?"all":club} onChange={e=>{setClub(e.target.value);setSeason("all");}}><option value="all">{inClubDirectory?"All clubs":isNationalCollection(league)?"All national teams":"All collections"}</option>{clubOptions.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}
       <label>Year / season<select aria-label="Season" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">All seasons</option>{seasonOptions.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
-      <label>Price<select aria-label="Price" value={price} onChange={e=>setPrice(e.target.value)}><option value="all">All prices</option><option value="free">Free</option><option value="paid">Premium</option></select></label>
     </div>
     {leagueWideView&&club!==leagueWide&&club!=="all"&&<p className="sample-note">You are viewing an older club collection. New club-specific typefaces are organized in <a className="under" href={leagueLink("club")}>UCL Fonts</a>.</p>}
     {leagueWideView&&club===leagueWide&&<a className="club-crosslink" href={leagueLink("club")}><Shield size={21}/> Looking for club-specific lettering? Browse UCL Fonts <ArrowRight size={17}/></a>}
     {inClubDirectory&&club==="all"&&<ClubBrowser region={region}/>}
     {league==="world-cup"&&club==="all"&&<ClubDirectory key={league} league={league}/>}
-    <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");changeLeague("all");setPrice("all");}}>Clear filters</button></div>
-    {hiddenClub?<div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub(leagueWideView?leagueWide:"all")}>Browse available collections</button></div>:shown.length?<div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div>:<div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New fonts will appear here when published.</p><button className="cta" onClick={()=>{setQuery("");setClub(leagueWideView?leagueWide:"all");setSeason("all");setPrice("all");}}>Reset search</button></div>}
+    <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");changeLeague("all");}}>Clear filters</button></div>
+    {hiddenClub?<div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub(leagueWideView?leagueWide:"all")}>Browse available collections</button></div>:shown.length?<div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div>:<div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New fonts will appear here when published.</p><button className="cta" onClick={()=>{setQuery("");setClub(leagueWideView?leagueWide:"all");setSeason("all");}}>Reset search</button></div>}
 
   </section>
 }
@@ -347,24 +309,12 @@ function Basket({
       {lines.map((l, i) => {
         const f = catalog.find(f=>f.id===l.fontId);
         if(!f) return null;
-        const lic = licenses.find((x) => x.id === l.licenseId)!;
         return (
-          <div className="line" key={l.fontId + "-" + l.licenseId}>
+          <div className="line" key={l.fontId}>
             <div className="glyph chip" aria-hidden="true"><FileText size={21}/></div>
+            <div><a href={fontLink(f)}>{f.name}</a><div>Digital font</div></div>
             <div>
-              <a href={fontLink(f)}>{f.name}</a>
-              <div>
-                {lic.name}
-                {l.licenseId === 1
-                  ? " · " + l.qty + " seat" + (l.qty > 1 ? "s" : "")
-                  : ""}
-              </div>
-              {change && l.licenseId === 1 && (
-                <Stepper qty={l.qty} set={(n) => change(i, n)} />
-              )}
-            </div>
-            <div>
-              <b>{linePrice(l,catalog) ? "$" + linePrice(l,catalog) : "Free"}</b>
+              <b>{fontPriceLabel(linePrice(l,catalog))}</b>
               {change && (
                 <button className="under" onClick={() => change(i, 0)}>
                   Remove
@@ -375,7 +325,7 @@ function Basket({
         );
       })}
       <h3 className="row">
-        Total <span>{total ? "$" + total : "Free"}</span>
+        Total <span>{fontPriceLabel(total)}</span>
       </h3>
       {change && (
         <a className="cta" href="#checkout">
@@ -387,7 +337,7 @@ function Basket({
 }
 
 function Checkout({lines}: {lines:Line[]}) {
-  return <section className="page order"><h1>Checkout</h1><div className="split checkout"><div><h2>Your order</h2><Basket lines={lines}/></div><div><h2>Payments coming soon</h2><p>Checkout is currently in preview. No payment or commercial licence will be issued. Free fonts can be downloaded directly from their font page.</p>{browse}</div></div></section>
+  return <section className="page order"><h1>Checkout</h1><div className="split checkout"><div><h2>Your order</h2><Basket lines={lines}/></div><div><h2>Payments coming soon</h2><p>Checkout is currently in preview. No payment, licence or download will be issued until payment verification is integrated.</p>{browse}</div></div></section>
 }
 function Find() {
   const [query,set]=useState("");
@@ -481,9 +431,6 @@ function Footer({ open }: { open: (s: string) => void }) {
               {t}
             </button>
           ))}
-        <button className="admin-link" onClick={() => (location.hash = "#admin")}>
-          Admin dashboard
-        </button>
       </div>
       <div>
         <h3>New releases</h3>
@@ -572,8 +519,8 @@ function Hero() {
   },[active,paused,interacting,focused,visible,inView,reduced,tick]);
   const displayed=[...KIT_TEAMS,KIT_TEAMS[0]];
   const selected=KIT_TEAMS[active];
-  return <section className="hero arsenal-hero dressing-room-hero v6-hero">
-    <div className="copy"><small>Football fonts &amp; namesets</small><h1>Give the<br className="desktop-break"/> game your <em>type.</em></h1><p>Discover football lettering, numbers and namesets from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a></div></div>
+  return <section className="hero arsenal-hero dressing-room-hero v6-hero welcome-hero">
+    <div className="copy"><small>Football fonts &amp; namesets</small><h1 className="welcome-headline" aria-label="Every Club. Every Season. Every Font."><span>Every Club.</span><span>Every Season.</span><span>Every Font.</span></h1><p>Discover football lettering, numbers and namesets from your favourite clubs, leagues and seasons.</p><div className="cta-row"><a className="cta" href="#fonts">Explore fonts <ArrowRight/></a></div></div>
     <div className="arsenal-showcase" aria-label="Club dressing-room kit showcase" role="region" aria-roledescription="carousel"
       onFocusCapture={e=>{if(e.target.matches(":focus-visible"))setFocused(true)}}
       onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false)}}>
@@ -617,8 +564,22 @@ function Home() {
     <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse leagues, UCL & World Cup</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
     </>;
 }
+export function resolvePage(pathname:string,hash:string) {
+  return pathname.replace(/\/+$/,"")==="/admin"||hash==="#admin"?"#admin":hash;
+}
 export function App() {
-  const [page, go] = useState(location.hash);
+  const [page,go]=useState(()=>resolvePage(location.pathname,location.hash));
+  useEffect(()=>{
+    if(page==="#admin"&&location.pathname!=="/admin")window.history.replaceState(null,"","/admin");
+    document.title=page==="#admin"?"Admin · ColeFonts":"ColeFonts — Football Fonts";
+    // Search indexing is discouraged; Supabase authorization is the real access control.
+    const existing=document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if(page!=="#admin")return;
+    const meta=existing||document.createElement("meta");
+    const prev=existing?.content;
+    meta.name="robots";meta.content="noindex, nofollow";if(!existing)document.head.append(meta);
+    return()=>{if(existing)existing.content=prev||"";else meta.remove()};
+  },[page]);
   const [panel, open] = useState("");
   const [cart, save] = useState(restore);
   const [catalog,setCatalog] = useState<Font[]>([]);
@@ -627,6 +588,7 @@ export function App() {
   const [catalogError,setCatalogError] = useState("");
   const [catalogLoading,setCatalogLoading] = useState(true);
   useEffect(() => {
+    if(page==="#admin")return;
     let active=true;let sequence=0;
     const refresh=async()=>{
       const id=++sequence;
@@ -646,7 +608,7 @@ export function App() {
   },[page,catalogRevision]);
   useEffect(() => {
     const visit = () => {
-      go(location.hash);
+      go(resolvePage(location.pathname,location.hash));
       window.scrollTo(0, 0);
       document.querySelector("main")?.focus({ preventScroll: true });
     };
@@ -660,21 +622,15 @@ export function App() {
       /* Storage may be disabled. */
     }
   }, [cart]);
-  const add: Add = (f, licenseId, qty = 1) => {
-    if(!f.sourcePath || f.free)return;
-    const line = cart.find(
-      (l) => l.fontId === f.id && l.licenseId === licenseId,
-    );
-    save(
-      line
-        ? cart.map((l) => (line === l ? { ...l, qty: l.qty + qty } : l))
-        : [...cart, { fontId: f.id, licenseId, qty }],
-    );
+  const add: Add = (f) => {
+    if(!f.sourcePath)return;
+    save(old=>old.some(l=>l.fontId===f.id)?old:[...old,{fontId:f.id,licenseId:1,qty:1}]);
     open("Your cart");
   };
   const allFonts=catalog;
   const font=allFonts.find(f=>page===fontLink(f));
-  const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId&&!!f.sourcePath&&!f.free));
+  const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId&&!!f.sourcePath));
+  if(page==="#admin")return <main className="admin-route"><div className="admin-route-brand"><Brand href="/"/></div><CatalogueAdmin onChanged={()=>setCatalogRevision(n=>n+1)} back={()=>location.assign("/#fonts")}/></main>;
   return (
     <Collections.Provider value={collections}><Catalogue.Provider value={allFonts}>
       <header>
@@ -694,10 +650,8 @@ export function App() {
         </div>
       </header>
       <main tabIndex={-1}>
-        {catalogError && page!=="#admin" && <p className="catalogue-warning" role="status">{catalogError}</p>}
-        {page === "#admin" ? (
-          <CatalogueAdmin onChanged={()=>setCatalogRevision(n=>n+1)} back={() => (location.hash = "#fonts")} />
-        ) : font ? (
+        {catalogError && <p className="catalogue-warning" role="status">{catalogError}</p>}
+        {font ? (
           <Detail key={font.id} f={font} add={add} />
         ) : page.startsWith("#font/") ? (
           <section className="page"><h1>{catalogLoading?"Loading font…":"Font not found"}</h1><p>{catalogLoading?"Fetching the collection.":"This font may have been unpublished or its collection is hidden."}</p>{browse}</section>
@@ -714,7 +668,7 @@ export function App() {
             <div className="grid">
               {licenses.map((l) => (
                 <figure className="review" key={l.id}>
-                  <small>{l.id === 0 ? "FREE FOREVER" : "ONE PAYMENT"}</small>
+                  <small>{fontPriceLabel()}</small>
                   <blockquote>{l.name}</blockquote>
                   <p>{l.note}</p>
                 </figure>
@@ -757,18 +711,8 @@ export function App() {
         <Drawer key={panel} title={panel} close={() => open("")}>
           {panel === "Licence terms" ? (
             <>
-              <h3>Personal licence — free</h3>
-              <p>
-                Use any free font for fan art, school projects, podcast covers
-                you don't sell, and anything non-commercial. Don't resell the
-                font files themselves.
-              </p>
-              <h3>Commercial licence — paid</h3>
-              <p>
-                One payment covers merchandise, club branding, client work and
-                monetised channels, forever. Buy once per font; seat counts are
-                for teams.
-              </p>
+              <h3>Font pricing</h3>
+              <p>Every available font costs {fontPriceLabel()}. Use the file according to its applicable licence. Do not resell or redistribute the font file itself.</p>
               <button className="under" onClick={() => open("Contact us")}>
                 Contact us
               </button>
@@ -837,18 +781,11 @@ export function App() {
   );
 }
 
-function restore(): Line[] {
+function restore():Line[] {
   try {
-    const raw = JSON.parse(localStorage.getItem("colefonts") || "[]");
-    if (!Array.isArray(raw)) return [];
-    return raw.filter(
-      (l: Line) =>
-        (typeof l.fontId==="string" || (typeof l.fontId==="number" && fonts.some(f=>f.id===l.fontId))) &&
-        licenses.some((x) => x.id === l.licenseId) &&
-        Number.isSafeInteger(l.qty) &&
-        l.qty > 0,
-    );
-  } catch {
-    return [];
-  }
+    const raw:unknown=JSON.parse(localStorage.getItem("colefonts")||"[]");
+    if(!Array.isArray(raw))return [];
+    const ids=[...new Set(raw.filter(l=>l&&typeof l.fontId==="string").map(l=>l.fontId as string))];
+    return ids.filter(id=>!id.startsWith("sample-")).map(fontId=>({fontId,licenseId:1,qty:1}));
+  }catch{return []}
 }

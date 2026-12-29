@@ -2044,3 +2044,60 @@ header .logo{filter:none}
     margin: 10px 0 15px;
   }
 }
+
+/* V9 — compact mobile homepage.
+   Preserve the V8 artwork, headline, colours and three-kit carousel.
+   Only reduce the vertical spacing and sizing on the mobile homepage. */
+@media (max-width: 700px) {
+  header:has(+ main .welcome-hero) {
+    height: 54px;
+  }
+
+  .welcome-hero .copy {
+    padding: 14px 0 4px;
+  }
+
+  .welcome-hero .copy > small {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .welcome-hero .welcome-headline {
+    font-size: clamp(26px, 10.9vw, 78px);
+    font-size: min(12.1cqi, 78px);
+    line-height: .96;
+    margin: 6px 0 8px;
+  }
+
+  .welcome-hero .copy > p {
+    font-size: 14px;
+    line-height: 1.38;
+    margin: 0 0 10px;
+    max-width: 100%;
+  }
+
+  .welcome-hero .copy .cta {
+    font-size: 14px;
+    gap: 10px;
+    min-height: 44px;
+    padding: 9px 14px;
+  }
+
+  .welcome-hero .arsenal-showcase {
+    padding-top: 4px;
+  }
+
+  .welcome-hero .arsenal-season {
+    position: static;
+    margin: 0 0 5px;
+    font-size: 11px;
+    line-height: 1.35;
+    gap: 7px;
+    text-align: center;
+  }
+
+  .welcome-hero .arsenal-season::before {
+    width: 23px;
+    flex-shrink: 0;
+  }
+}

@@ -387,3 +387,15 @@ export const fontLink = (f: Font) =>
   "#font/" + (typeof f.id === "string" ? f.id : f.name.toLowerCase().replaceAll(" ", "-"));
 export const leagueName = (id: LeagueId) =>
   leagues.find((l) => l.id === id)?.name || id;
+
+/**
+ * Display ColeFonts pricing in USD and the agreed NGN equivalent.
+ * The default is one font; basket totals pass their USD amount explicitly.
+ */
+export const fontPriceLabel = (usdAmount: number = 1): string => {
+  const amount = Number.isFinite(usdAmount) ? Math.max(0, usdAmount) : 1;
+  const usd = Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+  const ngn = `₦${Math.round(amount * 1500).toLocaleString("en-NG")}`;
+  return `${usd} / ${ngn}`;
+};
+

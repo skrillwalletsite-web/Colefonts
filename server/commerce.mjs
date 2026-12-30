@@ -35,8 +35,27 @@ const receiptLink=o=>url()+'/#download?'+new URLSearchParams({reference:o.refere
 const priceLabel=o=>o.currency==='NGN'?'₦'+(o.amount_minor/100).toLocaleString('en-NG'):'$'+(o.amount_minor/100).toFixed(2);
 async function sendReceipt(c,o,recovery=false){
   if(o.status!=='paid'||(!recovery&&o.email_sent_at))return;
-  const body='Thank you for your '+(o.mode==='test'?'TEST ':'')+'ColeFonts order.\n\nReference: '+o.reference+'\nTotal: '+priceLabel(o)+'\n'+o.items.map(i=>i.name).join('\n')+'\n\n'+(o.mode==='test'?'Test payment only — no real font files are released.':'Your secure downloads: '+receiptLink(o)+'\nKeep this link private. Original files may not be redistributed.')+'\n\nColeFonts';
-  await sendEmail(o.email,'ColeFonts '+(o.mode==='test'?'test ':'')+'payment receipt',body,(recovery?'recovery/'+Math.floor(Date.now()/3600000)+'/':'receipt/')+o.reference);
+  // Only called after provider verification. Test orders must never expose real passwords.
+  // Use the purchased file paths, not the current catalogue entries, since files may be replaced.
+  let items=o.items.map(i=>i.name).join('\n');
+  let passwordNote='';
+  if(o.mode==='live'){
+    const paths=[...new Set(o.items.map(i=>i.path))];
+    const {data,error}=await c.from('colefonts_file_passwords').select('font_path,file_password').in('font_path',paths);
+    // A failed lookup is not the same thing as an unprotected file. Retry the receipt later.
+    if(error||!Array.isArray(data))throw Error('Private file password lookup failed');
+    const passwords=new Map(data.map(r=>[r.font_path,r.file_password]));
+    items=o.items.map((i,index)=>{
+      const password=passwords.get(i.path);
+      return (index+1)+'. '+i.name+(password!==undefined?'\n   File extraction password: '+password:'');
+    }).join('\n');
+    if(passwords.size)passwordNote='\nUse the exact file password shown next to the corresponding font when extracting or opening it. Passwords are case-sensitive. Keep this email private.';
+  }
+  const body='Thank you for your '+(o.mode==='test'?'TEST ':'')+'ColeFonts order.\n\nReference: '+o.reference+'\nTotal: '+priceLabel(o)+'\n\n'+items+passwordNote+'\n\n'+(o.mode==='test'?'Test payment only — no real font files or passwords are released.':'Your secure downloads: '+receiptLink(o)+'\nKeep this link private. Original files may not be redistributed.')+'\n\nColeFonts';
+  // Recovery can include a corrected password. Use an opaque content-derived suffix
+  // so a retry of the same email is idempotent, but updated content can be sent.
+  const key=(recovery?'recovery/'+Math.floor(Date.now()/3600000)+'/':'receipt/')+o.reference+'/'+hmac(env.COLEFONTS_DOWNLOAD_SECRET,body).slice(0,24);
+  await sendEmail(o.email,'ColeFonts '+(o.mode==='test'?'test ':'')+'payment receipt',body,key);
   result(await c.from('colefonts_orders').update({email_sent_at:new Date().toISOString()}).eq('reference',o.reference).eq('status','paid'));
 }
 export function paymentMatches(o,p){

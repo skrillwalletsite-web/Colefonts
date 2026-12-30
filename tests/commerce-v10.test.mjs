@@ -34,7 +34,8 @@ test('attachment restrictions',()=>{
 test('mock end-to-end API: checkout, verification, receipt, private delivery and guest requests',async()=>{
   const environment={...process.env},originalFetch=global.fetch;
   const orders=new Map(), emails=[], createdRequests=[],provider=new Map();
-  let signed=0,initialized=0,rateAllowed=true;
+  let signed=0,initialized=0,rateAllowed=true,passwordLookups=0,passwordLookupFails=false;
+  const privatePasswords=new Map([['private.ttf','MockArchivePass!']]);
   Object.assign(process.env,{VITE_SUPABASE_URL:'https://mock.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'mock-service',PAYSTACK_SECRET_KEY:'sk_test_mock',PAYSTACK_MODE:'test',PAYSTACK_WEBHOOK_SECRET:'',COLEFONTS_PAYMENTS_ENABLED:'false',COLEFONTS_USD_ENABLED:'false',COLEFONTS_TEST_EMAIL:data.email,COLEFONTS_DOWNLOAD_SECRET:'d'.repeat(64),RESEND_API_KEY:'mock',COLEFONTS_FROM_EMAIL:'ColeFonts <orders@example.test>',COLEFONTS_SITE_URL:'https://colefonts.vercel.app'});
   global.fetch=async(input,init)=>{
     const q=new Request(input,init),u=new URL(q.url),path=u.pathname,method=q.method;
@@ -45,6 +46,13 @@ test('mock end-to-end API: checkout, verification, receipt, private delivery and
         if(b.p_ids.some(x=>x!==id))return Response.json({message:'unavailable'},{status:400});
         const o={...data,reference:b.p_reference,email:b.p_email,mode:b.p_mode,currency:b.p_currency,amount_minor:b.p_currency==='USD'?200:200000,email_sent_at:null};
         orders.set(o.reference,o);provider.set(o.reference,{...success,reference:o.reference,domain:o.mode,currency:o.currency,amount:o.amount_minor,customer:{email:o.email},status:'pending'});return Response.json(o);
+      }
+      if(path.endsWith('/colefonts_file_passwords')){
+        passwordLookups++;
+        assert.equal(q.headers.get('authorization'),'Bearer mock-service');
+        if(passwordLookupFails)return Response.json({message:'DB unavailable'},{status:503});
+        const requested=u.searchParams.get('font_path');
+        return Response.json([...privatePasswords].filter(([p])=>requested?.includes(p)).map(([font_path,file_password])=>({font_path,file_password})));
       }
       if(path.endsWith('/colefonts_orders')){
         const r=u.searchParams.get('reference')?.slice(3);const o=orders.get(r);
@@ -81,7 +89,7 @@ test('mock end-to-end API: checkout, verification, receipt, private delivery and
     provider.get(r).status='success';provider.get(r).amount=1;
     assert.equal((await call('verify',{reference:r})).status,409);assert.equal(emails.length,0);
     provider.get(r).amount=200000;
-    assert.equal((await (await call('verify',{reference:r})).json()).status,'paid');assert.equal(emails.length,1);assert(!emails[0].payload.text.includes('#download'));
+    assert.equal((await (await call('verify',{reference:r})).json()).status,'paid');assert.equal(emails.length,1);assert(!emails[0].payload.text.includes('#download'));assert(!emails[0].payload.text.includes('MockArchivePass!'));assert.equal(passwordLookups,0);
     assert.equal((await (await call('verify',{reference:r})).json()).status,'paid');assert.equal(emails.length,1);
     assert.equal((await call('download',{reference:r,token:'a'.repeat(128)})).status,403);assert.equal(signed,0);
     assert.equal((await call('webhook',{event:'charge.success',data:{reference:r}})).status,401);
@@ -90,12 +98,30 @@ test('mock end-to-end API: checkout, verification, receipt, private delivery and
     provider.get(live.reference).status='success';provider.get(live.reference).id=2;
     const evt={event:'charge.success',data:{reference:live.reference}};
     const webhook=()=>call('webhook',evt,{'x-paystack-signature':sign(process.env.PAYSTACK_SECRET_KEY,Buffer.from(JSON.stringify(evt)))});
-    assert.equal((await webhook()).status,200);assert.equal(emails.length,2);assert.equal((await webhook()).status,200);assert.equal(emails.length,2);
+    passwordLookupFails=true;
+    assert.equal((await webhook()).status,503);assert.equal(emails.length,1);
+    assert.equal(orders.get(live.reference).status,'paid');assert(!orders.get(live.reference).email_sent_at);
+    passwordLookupFails=false;
+    assert.equal((await webhook()).status,200);assert.equal(emails.length,2);
+    assert.equal(emails[1].payload.to[0],data.email);
+    assert(emails[1].payload.text.includes('File extraction password: MockArchivePass!'));
+    assert.equal((await webhook()).status,200);assert.equal(emails.length,2);
+    const verifyResponse=await (await call('verify',{reference:live.reference})).json();
+    assert(!JSON.stringify(verifyResponse).includes('MockArchivePass!'));
     const token=sign(process.env.COLEFONTS_DOWNLOAD_SECRET,'colefonts-v10:'+live.reference+':'+data.email+':live');
     assert.equal((await call('download',{reference:live.reference,token:'a'.repeat(128)})).status,403);
-    const download=await call('download',{reference:live.reference,token});assert.equal(download.status,200);assert.equal((await download.json()).links.length,1);assert.equal(signed,1);
+    const download=await call('download',{reference:live.reference,token});assert.equal(download.status,200);const downloadBody=await download.json();assert.equal(downloadBody.links.length,1);assert(!JSON.stringify(downloadBody).includes('MockArchivePass!'));assert.equal(signed,1);
     assert.equal((await call('recover',{reference:live.reference,email:'wrong@example.test'})).status,200);assert.equal(emails.length,2);
-    assert.equal((await call('recover',{reference:live.reference,email:data.email})).status,200);assert.equal(emails.length,3);
+    privatePasswords.set('new-version.zip','WRONG-FILE-SECRET');
+    privatePasswords.set('private.ttf','CorrectedPassword!');
+    const recovery=await call('recover',{reference:live.reference,email:data.email});assert.equal(recovery.status,200);assert.equal(emails.length,3);
+    assert(emails[2].payload.text.includes('CorrectedPassword!'));
+    assert(!emails[2].payload.text.includes('WRONG-FILE-SECRET'));
+    assert(!JSON.stringify(await recovery.json()).includes('CorrectedPassword!'));
+    // No password set means the receipt still delivers normally, without the label.
+    privatePasswords.delete('private.ttf');
+    await call('recover',{reference:live.reference,email:data.email});
+    assert.equal(emails.length,4);assert(!emails[3].payload.text.includes('File extraction password:'));
     provider.get(live.reference).status='pending';assert.equal((await call('download',{reference:live.reference,token})).status,403);assert.equal(signed,1);assert.equal(orders.get(live.reference).status,'paid');
     provider.get(live.reference).status='reversed';assert.equal((await call('download',{reference:live.reference,token})).status,403);assert.equal(orders.get(live.reference).status,'revoked');assert.equal(signed,1);
     assert.equal((await call('request',{name:'Test',club:'Arsenal',season:'2026/27',category:'club',email:data.email,details:'UCL'})).status,201);assert.equal(createdRequests.length,1);

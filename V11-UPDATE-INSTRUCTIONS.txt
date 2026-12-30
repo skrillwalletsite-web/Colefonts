@@ -1,0 +1,68 @@
+COLEFONTS V11 — PRIVATE FILE PASSWORDS
+======================================
+Requires the existing V10 website and Supabase V10 database setup.
+Do not delete or reupload any of your existing catalogue files.
+Finish any upload/save you already have in progress before installing.
+
+1. Supabase > your existing ColeFonts project > SQL Editor > New query.
+   Open the separately supplied COLEFONTS_V11_PASSWORD_SETUP.sql, paste the
+   ENTIRE query, click Run and wait for Success. This only adds a private
+   password table and two admin-only functions. Existing fonts, orders,
+   previews, prices and admin accounts are preserved. Do not rerun V10 SQL.
+
+2. Extract ColeFonts-V11-Password-Update.zip directly into the ROOT of the
+   existing local ColeFonts repo (the folder containing package.json).
+   Replace matching files, retaining the folder structure. Do not replace the
+   rest of the repo or change your existing environment variables.
+   In GitHub Desktop, commit the update and select Push origin.
+   Wait for Vercel to show Ready.
+
+3. Open https://colefonts.vercel.app/admin and sign in as usual.
+   Under Font catalogue, Upload font or Edit, find File password (optional).
+   Enter the exact extraction password (case and spaces matter) if protected.
+   Leave blank on new unprotected files. When editing without a new file,
+   blank keeps the existing saved password. Use Remove saved file password
+   to clear it deliberately. Old passwords are not displayed in the admin
+   screen; only "Password saved" or "No password saved" is displayed.
+   When you replace a file, enter its own password; the old file/password
+   pair remains available to earlier verified buyers.
+   Save. Existing published font can receive a password without reupload.
+
+PASSWORD-PROTECTED ARCHIVES
+============================
+Individual TTF/OTF/WOFF/WOFF2 files are still accepted as before.
+ZIP, RAR and 7z packages up to the existing 10 MB limit are also supported.
+For a new or replacement archive, select the archive as the downloadable file,
+then select an actual font extracted from that archive for its preview.
+The extracted preview font is only read on your computer: only its raster
+watermarked preview is uploaded. The archive remains the downloadable file.
+The site does not open, encrypt, or validate archive passwords; test the
+password locally before publishing. Use only files you may distribute.
+
+PAYMENT AND EMAIL
+=================
+Use the existing V10 Paystack/Resend setup. No new keys are required.
+Only after verification of a successful LIVE payment does the server read
+the private passwords and include them next to the purchased fonts in the
+receipt sent to the original checkout email. No passwords are in the URL,
+public font catalogue, order snapshots, download response or customer pages.
+Test-mode receipts intentionally never contain the real passwords or files.
+A password added after a prior sale is included when that buyer uses the
+existing Recover receipt form with their original email and order reference.
+Password table access is restricted to the trusted server; the authorized
+admin can change passwords but cannot read the existing value from the site.
+File passwords must be retrievable for delivery, so they are not hashed like
+login passwords. Treat Supabase and email-provider access as sensitive.
+Do not reuse account passwords or put passwords in product descriptions.
+
+TESTING
+=======
+TypeScript and Vite production build passed.
+The updated Node test suite passed four tests, including mocked end-to-end:
+test-mode password suppression; database lookup failure prevents incomplete
+live email; verified live receipt includes the password; recovery goes to
+the checkout email; no password in verify, recover, or download responses;
+correct file version selected; no label for unprotected files.
+The actual Supabase migration, deployed administrator screen and real
+Paystack/Resend delivery still need to be tested in your project.
+Payments and environment configuration have not been changed.

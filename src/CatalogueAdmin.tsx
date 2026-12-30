@@ -11,7 +11,10 @@ import {AdminCommerce} from "./Commerce";
 
 const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"2", published:false,is_hot:false};
 const errorText = (e: unknown) => e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : "Request failed. Please try again.";
-const allowed = /\.(ttf|otf|woff|woff2)$/i;
+const rawFont = /\.(ttf|otf|woff|woff2)$/i;
+const archiveFile = /\.(zip|rar|7z)$/i;
+const allowed = /\.(ttf|otf|woff|woff2|zip|rar|7z)$/i;
+const validFile = (file:File,pattern:RegExp)=>pattern.test(file.name) && file.size>0 && file.size<=10*1024*1024;
 const filename = (file: File) => crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
 async function upload(bucket: string, file: File) {
   const path = (bucket===PREVIEW_BUCKET?"v4/":"")+filename(file);
@@ -78,10 +81,18 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   const [form,setForm] = useState(empty);
   const [formVersion,setFormVersion] = useState(0);
   const [font,setFont] = useState<File|null>(null);
+  const [previewFont,setPreviewFont] = useState<File|null>(null);
+  const [deliveryPassword,setDeliveryPassword]=useState("");
+  const [removePassword,setRemovePassword]=useState(false);
+  const [passwordSaved,setPasswordSaved]=useState<boolean|null>(null);
+  const [passwordCheckError,setPasswordCheckError]=useState(false);
+  const replacementArchive=!!font && archiveFile.test(font.name);
+  const existingArchive=!!editing && !font && archiveFile.test(editing.font_path);
   const [cover,setCover] = useState<File|null>(null);
   const [region,setRegion]=useState("");
   const [previewStyle,setPreviewStyle]=useState<PreviewStyle>(defaultPreviewStyle(empty.league,empty.club));
   const [storedSource,setStoredSource]=useState<Blob|null>(null);
+  const previewSource=replacementArchive||existingArchive?previewFont:font||storedSource;
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("all");
   const [message,setMessage] = useState("");
@@ -93,6 +104,18 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     try {const [c,{data,error}]=await Promise.all([loadCollections(true),supabase.from("font_catalogue").select("*").order("created_at",{ascending:false})]);if(error)throw error;setCollections(c);const records=(data||[]) as FontRow[];setRows(records);setPreviewUrls(await signPreviews(records));}catch(e){setError(errorText(e));}finally{setLoading(false);}
   }
   useEffect(()=>{void refresh()},[]);
+  useEffect(()=>{
+    let active=true;
+    setPasswordSaved(null);setPasswordCheckError(false);
+    if(editing){
+      void (async()=>{try{
+        const {data,error}=await supabase.rpc("colefonts_has_file_password",{p_path:editing.font_path});
+        if(error)throw error;
+        if(active)setPasswordSaved(data===true);
+      }catch{if(active)setPasswordCheckError(true);}})();
+    }
+    return ()=>{active=false};
+  },[editing?.font_path,formVersion]);
   // The first collection defaults arrive asynchronously; don't overwrite edited user input.
   useEffect(()=>{
     if(editing||!collections.length)return;
@@ -102,18 +125,18 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   },[collections,form.league,form.club,editing]);
   function teamStyle(league:LeagueId,club:string){const row=collections.find(c=>c.league===league&&sameCollection(c.name,club));return row?collectionPreview(row):defaultPreviewStyle(league,club);}
   function reset() {
-    setCustomClub(false);setFormVersion(v=>v+1);setForm({...empty});setRegion("");setEditing(null);setFont(null);setCover(null);setStoredSource(null);setPreviewStyle(teamStyle(empty.league,empty.club));
+    setCustomClub(false);setFormVersion(v=>v+1);setForm({...empty});setRegion("");setEditing(null);setFont(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);setCover(null);setStoredSource(null);setPreviewStyle(teamStyle(empty.league,empty.club));
   }
   function edit(r:FontRow) {
     const matched=collections.find(c=>c.league===r.league&&sameCollection(c.name,r.club));
-    setCustomClub(!matched);setFormVersion(v=>v+1);setEditing(r);setFont(null);setCover(null);setStoredSource(null);
+    setCustomClub(!matched);setFormVersion(v=>v+1);setEditing(r);setFont(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);setPasswordSaved(null);setPasswordCheckError(false);setCover(null);setStoredSource(null);
     setRegion(r.league==="club"&&matched?collectionRegion(matched):"");
     setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:"2",published:r.published,is_hot:r.is_hot===true});
     setPreviewStyle(r.preview_metadata&&!needsWatermarkRefresh(r)?defaultPreviewStyle(r.league,r.club,r.preview_metadata):teamStyle(r.league,r.club));
     setMessage("");setError("");document.getElementById("catalogue-form")?.scrollIntoView({behavior:"smooth"});
   }
   async function loadExistingFont(){
-    if(!editing)return;
+    if(!editing||archiveFile.test(editing.font_path))return;
     setBusy(true);setError("");
     try{const {data,error}=await supabase.storage.from("font-files").download(editing.font_path);if(error||!data)throw error||new Error("Stored font could not be loaded.");setStoredSource(data);}catch(e){setError(errorText(e));}finally{setBusy(false);}
   }
@@ -133,15 +156,19 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     if(form.league==="country"&&editing?.league!=="country"){setError("Use World Cup Fonts for new national team uploads.");return;}
     if(!form.name.trim() || !form.club.trim()) {setError("Name and collection are required.");return;}
     if(!editing && !font) {setError("Choose an actual font file.");return;}
-    if(font && (!allowed.test(font.name) || font.size > 10*1024*1024 || font.size === 0)) {setError("Use a TTF, OTF, WOFF or WOFF2 file up to 10 MB.");return;}
+    if(font && !validFile(font,allowed)) {setError("Use a TTF, OTF, WOFF, WOFF2, ZIP, RAR or 7z file up to 10 MB.");return;}
+    if(replacementArchive&&!previewFont){setError("Choose an extracted TTF, OTF, WOFF or WOFF2 from the archive to create its protected preview.");return;}
+    if(previewFont&&!validFile(previewFont,rawFont)){setError("Choose a valid preview font up to 10 MB.");return;}
+    if(deliveryPassword.length>256||/[\x00-\x1f\x7f-\x9f]/.test(deliveryPassword)){setError("Use a file password of up to 256 characters without line breaks or control characters.");return;}
+    if(editing&&!font&&passwordSaved===null&&!passwordCheckError){setError("Wait for the private password status to load.");return;}
+    if(editing&&!font&&passwordCheckError){setError("Private password storage is unavailable. Run the V11 SQL and reload.");return;}
     if(cover && (!["image/jpeg","image/png","image/webp"].includes(cover.type) || cover.size>5*1024*1024)) {setError("Use a JPG, PNG or WebP image up to 5 MB.");return;}
     const price=FONT_PRICE_USD;
     // New and replaced files always receive previews automatically. Existing records remain editable.
-    if(editing && form.published && !font && !storedSource && !hasProtectedPreview(editing)){setError("Generate a protected preview from the stored font before publishing.");return;}
+    if(editing && form.published && !editing.published && !previewSource && !hasProtectedPreview(editing)){setError("Generate a protected preview from the stored font before publishing.");return;}
     setBusy(true);
-    let newFont:string|undefined, newCover:string|undefined, newPreview:string|undefined, committed=false;
+    let newFont:string|undefined, newCover:string|undefined, newPreview:string|undefined, committed=false, savingRecord=false;
     try {
-      const previewSource=font||storedSource;
       const generated=previewSource?await generateFontPreviews(previewSource,previewStyle):null;
       if(font) newFont = await upload("font-files",font);
       if(cover) newCover = await upload("font-covers",cover);
@@ -149,8 +176,12 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
         newPreview=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
       }
       const values={...form,name:form.name.trim(),club:form.club.trim(),description:form.description.trim(),competition:form.competition.trim(),price,font_path:newFont||editing?.font_path,cover_path:newCover||editing?.cover_path||null,preview_path:newPreview||editing?.preview_path||null,specimen_path:generated?null:editing?.specimen_path||null,preview_metadata:generated?.metadata||editing?.preview_metadata||null};
-      const q=editing ? supabase.from("font_catalogue").update(values).eq("id",editing.id).select("id").single() : supabase.from("font_catalogue").insert(values).select("id").single();
-      const {error}=await q;
+      const passwordAction=deliveryPassword.length>0?"set":(font||!editing||removePassword)?"clear":"keep";
+      savingRecord=true;
+      const {error}=await supabase.rpc("colefonts_save_font_with_password",{
+        p_id:editing?.id||null,p_expected_path:editing?.font_path||null,p_values:values,
+        p_password_action:passwordAction,p_password:passwordAction==="set"?deliveryPassword:null
+      });
       if(error) throw error;
       committed=true;
       const cleanup = [];
@@ -162,9 +193,21 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       reset(); await refresh(); onChanged();
     } catch(e) {
       if(!committed) {
-        if(newFont) await supabase.storage.from("font-files").remove([newFont]);
-        if(newCover) await supabase.storage.from("font-covers").remove([newCover]);
-        if(newPreview) await supabase.storage.from(PREVIEW_BUCKET).remove([newPreview]);
+        // If a network error interrupted the save response, the database may already
+        // have committed. Never delete an asset unless it is confirmed unreferenced.
+        const cleanupUnreferenced=async(bucket:string,column:string,path?:string)=>{
+          if(!path)return;
+          if(savingRecord){
+            const {data,error}=await supabase.from("font_catalogue").select("id").eq(column,path).limit(1);
+            if(error||!data||data.length)return;
+          }
+          await supabase.storage.from(bucket).remove([path]);
+        };
+        await Promise.allSettled([
+          cleanupUnreferenced("font-files","font_path",newFont),
+          cleanupUnreferenced("font-covers","cover_path",newCover),
+          cleanupUnreferenced(PREVIEW_BUCKET,"preview_path",newPreview)
+        ]);
       }
       setError(errorText(e));
     } finally {setBusy(false);}
@@ -172,7 +215,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   // Upgrade older published or draft records without replacing their original font,
   // price, collection, publish flag, or private legacy artwork.
   async function regenerateLegacy(){
-    const pending=rows.filter(needsWatermarkRefresh);
+    const pending=rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path));
     if(!pending.length)return;
     if(!confirm("Regenerate A–Z previews with their home-kit backgrounds and one centered watermark for "+pending.length+" fonts? Original files and publish settings will stay unchanged."))return;
     setBusy(true);setError("");setMessage("");
@@ -242,19 +285,23 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <label>Competition (optional)<input maxLength={100} placeholder="e.g. Champions League, domestic cup, league" value={form.competition} onChange={e=>patch({competition:e.target.value})}/></label>
       <label>Description<textarea rows={3} maxLength={5000} value={form.description} onChange={e=>patch({description:e.target.value})}/></label>
       <label>Fixed font price<input type="text" readOnly value={fontPriceLabel()}/></label>
-      <label>Font file (TTF, OTF, WOFF, WOFF2){editing && <span className="field-note">Leave blank to keep existing file</span>}<input key={"font-"+formVersion} type="file" accept=".ttf,.otf,.woff,.woff2" onChange={e=>{setFont(e.target.files?.[0]||null);setStoredSource(null);}}/>{font && <span className="field-note">{font.name}</span>}</label>
+      <label>Font file or archive (TTF, OTF, WOFF, WOFF2, ZIP, RAR, 7z){editing && <span className="field-note">Leave blank to keep existing file</span>}<input key={"font-"+formVersion} type="file" disabled={busy} accept=".ttf,.otf,.woff,.woff2,.zip,.rar,.7z" onChange={e=>{setFont(e.target.files?.[0]||null);setStoredSource(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);}}/>{font && <span className="field-note">{font.name}</span>}</label>
+      <label>File password (optional)<input type="password" name="font-file-password" autoComplete="off" spellCheck={false} maxLength={256} disabled={busy||removePassword} value={deliveryPassword} placeholder={editing&&!font&&passwordSaved?"Password saved — leave blank to keep":"Enter the file password, if any"} onChange={e=>{setDeliveryPassword(e.target.value);setRemovePassword(false);}}/></label>
+      <p className="field-note">{font?"Enter the password for this new file. The old password is not carried over.":editing?passwordCheckError?"Run the V11 password SQL and reload.":passwordSaved===null?"Checking private password status…":passwordSaved?"Password saved. Leave blank to keep or enter a new password.":"No password saved.": "Leave blank if the file is not password-protected."} Only verified paying customers receive it by email; it never appears on the storefront.</p>
+      {editing&&!font&&passwordSaved&&<label className="check-label"><input type="checkbox" disabled={busy} checked={removePassword} onChange={e=>{setRemovePassword(e.target.checked);if(e.target.checked)setDeliveryPassword("");}}/> Remove saved file password</label>}
+      {(replacementArchive||existingArchive)&&<label>{replacementArchive?"Extracted preview font (required)":"Extracted preview font (optional)"}<input key={"preview-source-"+formVersion+":"+String(font?.name||"")} type="file" accept=".ttf,.otf,.woff,.woff2" required={replacementArchive} disabled={busy} onChange={e=>setPreviewFont(e.target.files?.[0]||null)}/><span className="field-note">Extract the matching font on your computer using its password. It is only used here to render the watermarked image, never uploaded as the download file.</span></label>}
       <p className="field-note">The preview uses A–Z and 0–9 with home-kit patterns and colors. Missing glyphs are omitted, never substituted.</p>
-      <PreviewStudio source={font||storedSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
+      <PreviewStudio source={previewSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing&&!font&&!existingArchive?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
       <label>Optional private artwork (admin archive only)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <span className="field-note">Existing artwork is kept privately.</span>}</label>
       <label className="check-label"><input type="checkbox" checked={form.is_hot} onChange={e=>patch({is_hot:e.target.checked})}/> Feature in HOT FONTS</label>
       <label className="check-label"><input type="checkbox" checked={form.published} onChange={e=>patch({published:e.target.checked})}/> Publish on storefront</label>
       <button className="cta" disabled={busy}><Upload size={18}/> {busy?"Saving…":editing?"Save changes":"Save font"}</button>
-      <p className="field-note">Only upload fonts and imagery you have permission to distribute. Original font files stay private. Verified buyers receive signed download links.</p>
+      <p className="field-note">Only upload fonts and imagery you have permission to distribute. Original font files stay private. Verified buyers receive signed download links and any file password by email.</p>
       {error && <p className="demo error" role="alert">{error}</p>}{message && <p className="status-note" role="status">{message}</p>}
     </form>
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
-      {rows.some(needsWatermarkRefresh)&&<div className="migration-note"><p>{rows.filter(needsWatermarkRefresh).length} fonts can be regenerated with home-kit backgrounds and the centered watermark. Original files are unchanged. Current protected previews remain available until replaced.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Regenerate all home-kit previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
+      {rows.some(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path))&&<div className="migration-note"><p>{rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path)).length} fonts can be regenerated with home-kit backgrounds and the centered watermark. Original files are unchanged. Current protected previews remain available until replaced.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Regenerate all home-kit previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>

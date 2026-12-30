@@ -1,5 +1,6 @@
 import clubSeed from "./club-directory.json";
 import teamPresets from "./team-preview-presets.json";
+import {homeKitPalette,isKitColor,isKitPattern,type KitPattern} from "./homeKits";
 
 export const shop = {
   name: "ColeFonts",
@@ -8,7 +9,7 @@ export const shop = {
   story:
     "ColeFonts was started by a designer who spent more weekends on the terraces than at a desk. Every font here is drawn for the beautiful game: scoreboard numerals, terrace banners, matchday graphics and kit lettering.",
   licensing:
-    "The personal licence is free for fan art, footy podcast graphics, non-commercial designs and anything that never makes money. The commercial licence covers merchandise, club branding, YouTube channels, agencies and client work — one payment, use it forever.",
+    "Every available font is priced at $2.00 or ₦2,000. Use your purchased font according to its applicable licence; do not redistribute the original font file.",
 };
 
 export type LeagueId =
@@ -88,9 +89,12 @@ export const clubDirectorySeed = clubSeed;
 export const clubRegions = [...new Set(clubSeed.map(c=>c.region))];
 export const normalizeName = (s:string) => s.normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toLowerCase();
 export const findClub = (name:string) => clubSeed.find(c=>normalizeName(c.name)===normalizeName(name));
-export type PreviewStyle = { text: string; number: string; background: string; foreground: string };
+export type PreviewStyle = { text: string; number: string; background: string; foreground: string; accent?:string; kitPattern?:KitPattern };
 export const PREVIEW_WATERMARK_STYLE = "center-v1";
-export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number; watermarkStyle?:string };
+export const FONT_PRICE_USD = 2;
+export const FONT_PRICE_NGN = 2000;
+export const fontPriceLabel=(count=1)=>"$"+(FONT_PRICE_USD*count).toFixed(2)+" / ₦"+(FONT_PRICE_NGN*count).toLocaleString("en-NG");
+export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number; watermarkStyle?:string; kitBackgroundVersion?:string };
 type PlayerPreset = PreviewStyle & { reference: string };
 const playerPresets = teamPresets as {clubs: Record<string,PlayerPreset>; countries: Record<string,PlayerPreset>; leagues:Record<string,PlayerPreset>};
 const teamKey = (name:string)=>normalizeName(name).replace(/[’']/g,"");
@@ -101,12 +105,19 @@ export function findPlayerPreset(league:string,club:string):PlayerPreset|undefin
   return playerPresets.leagues[league];
 }
 export const defaultPreviewStyle = (league: string, club: string, override?: PreviewStyle|null):PreviewStyle => {
-  if(override&&typeof override.text==="string"&&typeof override.number==="string"&&/^#[0-9a-f]{6}$/i.test(override.background)&&/^#[0-9a-f]{6}$/i.test(override.foreground))return {...override};
-  const preset=findPlayerPreset(league,club);
-  if(preset){const {text,number,background,foreground}=preset;return {text,number,background,foreground};}
-  const c=findClub(club);
-  // No invented player names for teams without a verified roster example.
-  return {text:(club&&club!=="League-wide"&&club!=="Tournament-wide"?club:"MATCHDAY").toUpperCase().slice(0,24),number:"10",background:c?.color||"#172943",foreground:c?.ink||"#ffffff"};
+  const preset=findPlayerPreset(league,club), palette=homeKitPalette(league,club), c=findClub(club);
+  const fallback:PreviewStyle={
+    text:preset?.text||"ALPHABET",number:preset?.number||"10",
+    background:preset?.background||c?.color||"#172943",foreground:preset?.foreground||c?.ink||"#ffffff"
+  };
+  const base:PreviewStyle={...fallback,...(palette||{accent:fallback.background,kitPattern:"plain"})};
+  if(override&&typeof override.text==="string"&&typeof override.number==="string"&&isKitColor(override.background)&&isKitColor(override.foreground)){
+    // Old custom colors remain editable; explicit new pattern settings win.
+    if(isKitPattern(override.kitPattern))return {...override,accent:isKitColor(override.accent)?override.accent:override.background};
+    if(palette&&override.background.toLowerCase()===fallback.background.toLowerCase()&&override.foreground.toLowerCase()===fallback.foreground.toLowerCase())return base;
+    return {...override,accent:override.background,kitPattern:"plain"};
+  }
+  return base;
 };
 
 export type Font = {
@@ -153,7 +164,7 @@ function referenceFont(id:string, name:string, league:LeagueId, club:string, sea
   return {
     id:"sample-"+id,name,league,club,season,competition,
     description:league==="bundesliga"?"Bayern-inspired visual reference only; not a verified league-wide font. The sample will be replaced when the original file is uploaded.":"Illustrative visual reference only. The actual font and exact glyphs will be available when the original font file is uploaded.",
-    style:"Illustrative nameset preview",free:false,price:0,badge:"Preview only",
+    style:"Illustrative nameset preview",free:false,price:FONT_PRICE_USD,badge:"Preview only",
     weights:"Reference artwork · not a downloadable font",sample:"ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789",
     file:"",css:"",stack:"system-ui, sans-serif",previewImage:"/images/specimens/"+image,
     jersey:{club,season,body:color,accent:color,number:ink,pattern:"plain"}
@@ -161,11 +172,11 @@ function referenceFont(id:string, name:string, league:LeagueId, club:string, sea
 }
 export const fonts: Font[] = [
   referenceFont("premier-league-2627","Premier League 2026/27","premier-league","League-wide","2026/27","premier-league-2627.webp","#c8102e","#fff"),
-  referenceFont("laliga-2627","LaLiga 2026/27","laliga","League-wide","2026/27","laliga-2627.webp","#f4f4f4","#111"),
-  referenceFont("serie-a-2627","Serie A 2026/27","serie-a","League-wide","2026/27","serie-a-2627.webp","#1730ab","#fff"),
+  referenceFont("laliga-2627","LaLiga 2026/27","laliga","League-wide","2026/27","laliga-2627.webp","#861332","#ffde37"),
+  referenceFont("serie-a-2627","Serie A 2026/27","serie-a","League-wide","2026/27","serie-a-2627.webp","#153c91","#fff"),
   referenceFont("bundesliga-2627","Bundesliga 2026/27","bundesliga","League-wide","2026/27","bundesliga-2627.webp","#bb1232","#fff"),
   // Illustrations are distinct from verified, uploaded font files.
-  referenceFont("arsenal-ucl-2627","Arsenal UCL 2026/27","club","Arsenal","2026/27","arsenal-ucl-2627.webp","#102451","#ffc30c","Champions League"),
+  referenceFont("arsenal-ucl-2627","Arsenal UCL 2026/27","club","Arsenal","2026/27","arsenal-ucl-2627.webp","#bc1026","#fff","Champions League"),
   referenceFont("barcelona-ucl-2627","Barcelona UCL 2026/27","club","Barcelona","2026/27","barcelona-ucl-2627.webp","#a50044","#ffd700","Champions League"),
   referenceFont("bayern-ucl-2627","Bayern Munich UCL 2026/27","club","Bayern München","2026/27","bayern-ucl-2627.webp","#dc052d","#fff","Champions League"),
   referenceFont("inter-ucl-2526","Inter Milan UCL 2025/26","club","Inter Milan","2025/26","inter-ucl-2526.webp","#102451","#56e2ee","Champions League"),
@@ -374,12 +385,12 @@ export const licenses: License[] = [
   {
     id: 0,
     name: "Personal licence",
-    note: "Free forever for fan art, school projects and anything non-commercial.",
+    note: "Personal use according to the applicable licence. All available fonts cost $2.00 or ₦2,000.",
   },
   {
     id: 1,
     name: "Commercial licence",
-    note: "One payment. Merch, club branding, client work — use it forever.",
+    note: "Commercial use according to the applicable licence. Verify permitted use before distributing work.",
   },
 ];
 
@@ -387,15 +398,3 @@ export const fontLink = (f: Font) =>
   "#font/" + (typeof f.id === "string" ? f.id : f.name.toLowerCase().replaceAll(" ", "-"));
 export const leagueName = (id: LeagueId) =>
   leagues.find((l) => l.id === id)?.name || id;
-
-/**
- * Display ColeFonts pricing in USD and the agreed NGN equivalent.
- * The default is one font; basket totals pass their USD amount explicitly.
- */
-export const fontPriceLabel = (usdAmount: number = 1): string => {
-  const amount = Number.isFinite(usdAmount) ? Math.max(0, usdAmount) : 1;
-  const usd = Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
-  const ngn = `₦${Math.round(amount * 1500).toLocaleString("en-NG")}`;
-  return `${usd} / ${ngn}`;
-};
-

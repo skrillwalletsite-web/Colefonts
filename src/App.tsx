@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, createContext, useContext, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, createContext, useContext, lazy, Suspense, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -32,7 +32,8 @@ import {
   type LeagueId,
 } from "./content";
 import { ClubCrest } from "./ClubCrest";
-import { CatalogueAdmin } from "./CatalogueAdmin";
+import {GuestCheckout,FontRequest,Receipt,Recover,Downloads} from "./Commerce";
+const CatalogueAdmin=lazy(()=>import("./CatalogueAdmin").then(m=>({default:m.CatalogueAdmin})));
 import { collectionKey, sameCollection, matchesFont, seasonLabel, clubLabel, collectionRegion, leagueWide, loadCatalogue, selectHotFonts, seasons, calendarSeasons, worldCupSeasons, type CollectionRow } from "./catalogue";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/archivo-black/latin-400.css";
@@ -50,10 +51,11 @@ const links = (
     <a href={leagueLink("club")}>UCL Fonts</a>
     <a href={leagueLink("world-cup")}>World Cup Fonts</a>
     <a href="#licenses">Licensing</a>
+    <a href="#request">Request a Font</a>
     
   </>
 );
-type NavigationMark = LeagueId | "all" | "licenses";
+type NavigationMark = LeagueId | "all" | "licenses" | "request";
 const leagueImages: Partial<Record<NavigationMark, string>> = {
   "premier-league": "/images/leagues/premier-league.png",
   laliga: "/images/leagues/laliga.png",
@@ -67,7 +69,7 @@ const leagueImages: Partial<Record<NavigationMark, string>> = {
 function CollectionMark({id}: {id: NavigationMark}) {
   const [failed, setFailed] = useState(false);
   const image = leagueImages[id];
-  const Icon = id === "all" ? Layers3 : id === "country" ? Globe2 : id === "licenses" ? FileText : id === "club" ? Trophy : Trophy;
+  const Icon = id === "all" ? Layers3 : id === "country" ? Globe2 : id === "licenses" || id === "request" ? FileText : id === "club" ? Trophy : Trophy;
   return <span className={"collection-mark mark-" + id} aria-hidden="true">
     {image && !failed ? <img src={image} alt="" width={44} height={44} onError={()=>setFailed(true)}/> : <Icon size={23}/>}
   </span>;
@@ -76,7 +78,7 @@ function CollectionMark({id}: {id: NavigationMark}) {
 function MobileMenu({page}: {page: string}) {
   const rawCategory = page.startsWith("#fonts") ? new URLSearchParams(page.split("?")[1] || "").get("league") : null;
   const category=rawCategory==="country"?"world-cup":rawCategory;
-  const active = page === "#licenses" ? "licenses" : page.startsWith("#fonts") ? category || "all" : null;
+  const active = page.startsWith("#request") ? "request" : page === "#licenses" ? "licenses" : page.startsWith("#fonts") ? category || "all" : null;
   const [hovered,setHovered]=useState<string|null>(null);
   const [focused,setFocused]=useState<string|null>(null);
   const nav=useRef<HTMLElement>(null);
@@ -90,8 +92,8 @@ function MobileMenu({page}: {page: string}) {
       if(!item||!item.offsetHeight){layer.dataset.visible="false";return;}
       let top=0;let anchor:HTMLElement|null=item;
       while(anchor&&anchor!==container){top+=anchor.offsetTop;anchor=anchor.offsetParent as HTMLElement|null;}
-      layer.style.top=top+"px";
-      layer.style.height=item.offsetHeight+"px";
+      layer.style.setProperty("--glass-y",top+"px");
+      layer.style.setProperty("--glass-height",item.offsetHeight+"px");
       layer.dataset.visible="true";
     };
     place();
@@ -104,7 +106,9 @@ function MobileMenu({page}: {page: string}) {
     <a key={id} href={href} className="menu-link" data-menu-id={id}
       aria-current={active===id ? "page" : undefined}
       onPointerEnter={()=>setHovered(id)}
-      onPointerDown={()=>setHovered(id)}
+      onPointerDown={()=>{setHovered(id);glass.current?.classList.add("pressed")}}
+      onPointerUp={()=>glass.current?.classList.remove("pressed")}
+      onPointerCancel={()=>glass.current?.classList.remove("pressed")}
       onPointerMove={e=>{
         const rect=e.currentTarget.getBoundingClientRect();
         glass.current?.style.setProperty("--shine-x",((e.clientX-rect.left)/rect.width*100)+"%");
@@ -122,7 +126,7 @@ function MobileMenu({page}: {page: string}) {
     <div className="menu-group menu-all">{row("all","All Fonts","#fonts")}</div>
     <div className="menu-group">{leagueItems.map(l=>row(l.id,l.name,leagueLink(l.id)))}</div>
     <div className="menu-group">{otherItems.map(l=>row(l.id,l.name,leagueLink(l.id)))}</div>
-    <div className="menu-group menu-licensing">{row("licenses","Licensing","#licenses")}</div>
+    <div className="menu-group menu-licensing">{row("request","Request a Font","#request")}{row("licenses","Licensing","#licenses")}</div>
   </nav>;
 }
 
@@ -185,7 +189,7 @@ function Detail({f,add}: {f:Font;add:Add}) {
       <h1>{f.name}</h1><h2 className="detail-price">{fontPriceLabel()}</h2>
       <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
       {!f.sourcePath && <p className="sample-note">Illustrative reference, not a verified official font. The original uploaded font will replace this sample.</p>}
-      {!f.sourcePath ? <a className="cta" href={leagueLink(f.league,clubLabel(f))}>Browse collection <ArrowRight/></a> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="sample-note">Premium checkout is not live yet. No payment will be collected.</p></>}
+      {!f.sourcePath ? <a className="cta" href={"#request?"+new URLSearchParams({category:f.league,club:clubLabel(f),season:seasonLabel(f)})}>Request this font <ArrowRight/></a> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="field-note">Secure guest checkout. Your receipt and download link are sent by email.</p></>}
       <details><summary>Font details</summary><p>{clubLabel(f)} · {seasonLabel(f)}. Only use files according to the applicable font licence.</p></details>
     </div></div>
     <div className="heading"><h2>More football fonts</h2></div><div className="grid">{catalog.filter(x=>x.id!==f.id).slice(0,4).map(x=><FontCard key={x.id} f={x}/>)}</div>
@@ -236,7 +240,7 @@ function Listing({page}: {page:string}) {
     {league==="world-cup"&&club==="all"&&<ClubDirectory key={league} league={league}/>}
     <div className="row result-bar"><p aria-live="polite">{shown.length} {shown.length===1?"font":"fonts"} found</p><button className="under" onClick={()=>{setQuery("");changeLeague("all");}}>Clear filters</button></div>
     {hiddenClub?<div className="empty-state"><h2>Collection unavailable</h2><p>This collection is hidden or has not been enabled.</p><button className="cta" onClick={()=>setClub(leagueWideView?leagueWide:"all")}>Browse available collections</button></div>:shown.length?<div className="grid">{shown.map(f=><FontCard f={f} key={f.id}/>)}</div>:<div className="empty-state"><h2>No fonts found</h2><p>Try another name or season. New fonts will appear here when published.</p><button className="cta" onClick={()=>{setQuery("");setClub(leagueWideView?leagueWide:"all");setSeason("all");}}>Reset search</button></div>}
-
+    <div className="request-strip"><div><strong>Can’t find your font?</strong><p>Request the club, competition and season you need.</p></div><a className="under" href={"#request?"+new URLSearchParams({category:league==="all"?"club":league,club:club==="all"?"":club,season:season==="all"?"":season})}>Request a Font <ArrowRight size={17}/></a></div>
   </section>
 }
 function ClubBrowser({region}:{region:string}){
@@ -336,9 +340,6 @@ function Basket({
   );
 }
 
-function Checkout({lines}: {lines:Line[]}) {
-  return <section className="page order"><h1>Checkout</h1><div className="split checkout"><div><h2>Your order</h2><Basket lines={lines}/></div><div><h2>Payments coming soon</h2><p>Checkout is currently in preview. No payment, licence or download will be issued until payment verification is integrated.</p>{browse}</div></div></section>
-}
 function Find() {
   const [query,set]=useState("");
   const catalog=useContext(Catalogue);
@@ -422,7 +423,7 @@ function Footer({ open }: { open: (s: string) => void }) {
         {logo}
         <p>Fonts for the beautiful game</p>
       </div>
-      <nav>{links}</nav>
+      <nav>{links}<a href="#recover">Recover receipt</a></nav>
       <div>
         {"Licence terms|Contact us|Privacy policy"
           .split("|")
@@ -531,7 +532,7 @@ function Hero() {
         onPointerCancel={()=>{setInteracting(false);setTick(n=>n+1)}}
         onPointerLeave={()=>setInteracting(false)}>
         {displayed.map((team,i)=><article key={team.id+"-"+i} className="kit-room-slide" aria-hidden={i>=TEAM_COUNT?true:undefined} aria-label={team.name+" home, away and third kits"}>
-          <img className="kit-room-image" src={"/images/"+team.id+"-2627-hero.webp"} alt={team.name+" dressing-room illustration showing all three shirts, "+team.player} width={1560} height={976} loading={i<2?"eager":"lazy"} draggable={false}/>
+          <img className="kit-room-image" src={"/images/"+team.id+"-2627-hero.webp"} srcSet={"/images/"+team.id+"-2627-hero-960.webp 960w, /images/"+team.id+"-2627-hero.webp 1560w"} sizes="(max-width: 700px) 95vw, 65vw" alt={team.name+" dressing-room illustration showing all three shirts, "+team.player} width={1560} height={976} loading={i===0||i===active||i===active+1?"eager":"lazy"} fetchPriority={i===0?"high":"low"} decoding="async" draggable={false}/>
           <div className="kit-room-captions">{KIT_NAMES.map((name,pos)=>{
             const isUCL=team.competitions[pos]==="Champions League";
             return <a key={name} href={isUCL?leagueLink("club",team.club,team.region):leagueLink(team.league)} className="kit-caption" tabIndex={i>=TEAM_COUNT||i!==active?-1:undefined} aria-label={"Browse "+team.competitions[pos]+" fonts, "+team.name+" "+name+" kit"}><strong>{name}</strong><span>{team.competitions[pos]}</span></a>;
@@ -562,15 +563,17 @@ function Home() {
     <section className="page home-featured hot-section"><div className="row heading"><div><h2>HOT FONTS <span aria-hidden="true">🔥</span></h2></div><a href="#fonts">All fonts <ArrowRight/></a></div>{hotFonts.length?<div className="grid">{hotFonts.map(f=><FontCard key={f.id} f={f}/>)}</div>:<p className="empty-state">Featured fonts will appear here when available.</p>}</section>
     <section className="page home-featured latest-section"><div className="row heading"><div><h2>Latest fonts</h2></div><a href="#fonts">All fonts <ArrowRight/></a></div>{latest.length?<div className="grid">{latest.map(f=><FontCard key={f.id} f={f}/>)}</div>:<p className="empty-state">New fonts will appear here when published.</p>}</section>
     <section className="page league-directory"><div className="row heading"><div><small>Find your team</small><h2>Browse leagues, UCL & World Cup</h2></div><a href="#leagues">All collections <ArrowRight/></a></div><div className="league-cards">{publicLeagues.map(l=><a className="league-card" href={leagueLink(l.id)} key={l.id}><div className="league-card-heading"><CollectionMark id={l.id}/><h3>{l.name}</h3></div><p>{l.note}</p><ArrowRight/></a>)}</div></section>
+    <section className="page"><div className="request-strip"><div><strong>Looking for a particular nameset?</strong><p>Request a football font by club, competition and season.</p></div><a className="cta" href="#request">Request a Font <ArrowRight size={18}/></a></div></section>
     </>;
 }
 export function resolvePage(pathname:string,hash:string) {
   return pathname.replace(/\/+$/,"")==="/admin"||hash==="#admin"?"#admin":hash;
 }
 export function App() {
-  const [page,go]=useState(()=>resolvePage(location.pathname,location.hash));
+  const [page,go]=useState(()=>{const ref=new URLSearchParams(location.search).get("reference");return ref&&location.pathname==="/"?"#receipt?"+new URLSearchParams({reference:ref}):resolvePage(location.pathname,location.hash)});
   useEffect(()=>{
-    if(page==="#admin"&&location.pathname!=="/admin")window.history.replaceState(null,"","/admin");
+    if(page.startsWith("#receipt")&&location.search)window.history.replaceState(null,"","/"+page);
+    // Keep /#admin usable even if a hosting rewrite is not yet deployed.
     document.title=page==="#admin"?"Admin · ColeFonts":"ColeFonts — Football Fonts";
     // Search indexing is discouraged; Supabase authorization is the real access control.
     const existing=document.querySelector<HTMLMetaElement>('meta[name="robots"]');
@@ -605,7 +608,7 @@ export function App() {
     const onFocus=()=>void refresh();
     window.addEventListener("focus",onFocus);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",onFocus);};
-  },[page,catalogRevision]);
+  },[page==="#admin",catalogRevision]);
   useEffect(() => {
     const visit = () => {
       go(resolvePage(location.pathname,location.hash));
@@ -630,7 +633,7 @@ export function App() {
   const allFonts=catalog;
   const font=allFonts.find(f=>page===fontLink(f));
   const activeCart=cart.filter(l=>allFonts.some(f=>f.id===l.fontId&&!!f.sourcePath));
-  if(page==="#admin")return <main className="admin-route"><div className="admin-route-brand"><Brand href="/"/></div><CatalogueAdmin onChanged={()=>setCatalogRevision(n=>n+1)} back={()=>location.assign("/#fonts")}/></main>;
+  if(page==="#admin")return <main className="admin-route"><div className="admin-route-brand"><Brand href="/"/></div><Suspense fallback={<section className="page"><p>Loading admin…</p></section>}><CatalogueAdmin onChanged={()=>setCatalogRevision(n=>n+1)} back={()=>location.assign("/#fonts")}/></Suspense></main>;
   return (
     <Collections.Provider value={collections}><Catalogue.Provider value={allFonts}>
       <header>
@@ -656,7 +659,15 @@ export function App() {
         ) : page.startsWith("#font/") ? (
           <section className="page"><h1>{catalogLoading?"Loading font…":"Font not found"}</h1><p>{catalogLoading?"Fetching the collection.":"This font may have been unpublished or its collection is hidden."}</p>{browse}</section>
         ) : page === "#checkout" ? (
-          <Checkout lines={activeCart} />
+          <GuestCheckout ids={activeCart.map(l=>String(l.fontId))} summary={<Basket lines={activeCart}/>} loading={catalogLoading}/>
+        ) : page.startsWith("#request") ? (
+          <FontRequest key={page} params={new URLSearchParams(page.split("?")[1]||"")}/>
+        ) : page.startsWith("#receipt") ? (
+          <Receipt reference={new URLSearchParams(page.split("?")[1]||"").get("reference")||""} onPaid={()=>{try{const ref=new URLSearchParams(page.split("?")[1]||"").get("reference");const pending=JSON.parse(sessionStorage.getItem("colefonts-pending")||"null");if(pending?.reference===ref){save(old=>old.filter(l=>!pending.ids.includes(String(l.fontId))));sessionStorage.removeItem("colefonts-pending")}}catch{}}}/>
+        ) : page.startsWith("#recover") ? (
+          <Recover reference={new URLSearchParams(page.split("?")[1]||"").get("reference")||""}/>
+        ) : page.startsWith("#download") ? (
+          <Downloads reference={new URLSearchParams(page.split("?")[1]||"").get("reference")||""} token={new URLSearchParams(page.split("?")[1]||"").get("token")||""}/>
         ) : page.startsWith("#fonts") ? (
           <Listing key={page} page={page} />
         ) : page === "#leagues" ? (
@@ -750,13 +761,12 @@ export function App() {
             <>
               <h3>Local storage</h3>
               <p>
-                This demo saves your cart in this browser only. Remove items or
+                Your cart is saved in this browser. Remove items or
                 clear site data to delete them.
               </p>
               <h3>Forms</h3>
               <p>
-                Contact, newsletter and checkout details stay on this page. No
-                payment is collected in this demo.
+                Checkout email and order details are stored securely to verify purchases and deliver receipts. Font request information is used to respond to your request. Card details are handled by Paystack, not ColeFonts. Contact and newsletter forms remain previews.
               </p>
             </>
           ) : panel === "Menu" ? (

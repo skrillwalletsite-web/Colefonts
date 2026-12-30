@@ -5,7 +5,8 @@ import { leagues, leagueName, adminLeagueName, isNationalCollection, isLeagueWid
 import { ClubCrest } from "./ClubCrest";
 import { clubRegions } from "./content";
 import { loadCollections, sameCollection, collectionRegion, collectionPreview, type CollectionRow } from "./catalogue";
-import {contrastEnough} from "./fontPreview";
+import {contrastForKit} from "./fontPreview";
+import {kitPatterns,type KitPattern} from "./homeKits";
 const errorText=(e:unknown)=>e instanceof Error?e.message:typeof e==="object"&&e&&"message" in e?String(e.message):"Request failed.";
 export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
   const [rows,setRows]=useState<CollectionRow[]>([]);
@@ -80,7 +81,7 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
   async function saveClub(e:FormEvent){
     e.preventDefault();
     if(!editing||(editing.league==="club"&&!editRegion.trim()))return;
-    if(!contrastEnough(editPreview.background,editPreview.foreground)){setError("Choose contrasting colors.");return;}
+    if(!contrastForKit(editPreview)){setError("Choose contrasting colors.");return;}
     if(crest&&(!["image/png","image/jpeg","image/webp"].includes(crest.type)||crest.size>2*1024*1024||crest.size===0)){setError("Use a JPG, PNG or WebP crest up to 2 MB.");return;}
     setBusy("edit");setError("");setNotice("");
     let path:string|undefined;
@@ -112,14 +113,16 @@ export function CollectionAdmin({onChanged}:{onChanged:()=>void}) {
       {editing&&<form className="club-edit-form" onSubmit={saveClub}>
         <div className="row"><h3>Edit {editing.name}</h3><button type="button" className="under" disabled={busy!==null} onClick={()=>setEditing(null)}>Cancel</button></div>
         {editing.league==="club"&&<><ClubCrest club={editing}/><label>Club country<input maxLength={80} required value={editRegion} onChange={e=>setEditRegion(e.target.value)}/></label><label>Upload replacement crest<input aria-label="Club crest file" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{setCrest(e.target.files?.[0]||null);setUseDefault(false);}}/></label>{editing.crest_path&&<label className="check-label"><input type="checkbox" checked={useDefault} onChange={e=>{setUseDefault(e.target.checked);setCrest(null);}}/> Use bundled crest instead</label>}</>}
-        <h3>Default specimen colors</h3>
+        <h3>Default home-kit specimen</h3>
         <p className="field-note">Used for future A–Z and number previews. All uploaded previews receive the COLEFONTS watermark.</p>
         <div className="collection-player-example" style={{background:editPreview.background,color:editPreview.foreground}}><strong>ABCDEFGHIJKLM<br/>NOPQRSTUVWXYZ</strong><b>0123456789</b></div>
         <div className="preview-controls">
           <label>Background<input aria-label="Default background" type="color" value={editPreview.background} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,background:e.target.value}));}}/></label>
+          <label>Pattern<select value={editPreview.kitPattern||"plain"} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,kitPattern:e.target.value as KitPattern}));}}>{kitPatterns.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+          <label>Accent<input type="color" value={editPreview.accent||editPreview.background} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,accent:e.target.value}));}}/></label>
           <label>Text color<input aria-label="Default text color" type="color" value={editPreview.foreground} onChange={e=>{setResetPreview(false);setEditPreview(s=>({...s,foreground:e.target.value}));}}/></label>
         </div>
-        <button type="button" className="under" onClick={()=>{setEditPreview(defaultPreviewStyle(editing.league,editing.name));setResetPreview(true)}}>Reset to team colors</button>
+        <button type="button" className="under" onClick={()=>{setEditPreview(defaultPreviewStyle(editing.league,editing.name));setResetPreview(true)}}>Reset to home-kit defaults</button>
         <button className="cta" disabled={busy!==null}>Save {editing.league==="club"?"club":"collection"}</button>
       </form>}
       {notice && <p className="status-note" role="status">{notice}</p>}{error && <p className="demo error" role="alert">{error}</p>}

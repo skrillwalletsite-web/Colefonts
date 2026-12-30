@@ -5,10 +5,11 @@ import { PreviewStudio } from "./PreviewStudio";
 import { generateFontPreviews } from "./fontPreview";
 import { seasons, calendarSeasons, worldCupSeasons, leagueWide, PREVIEW_BUCKET, hasProtectedPreview, needsWatermarkRefresh, signPreviews, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
 import { CollectionAdmin } from "./CollectionAdmin";
-import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, type PreviewStyle, type LeagueId } from "./content";
+import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, FONT_PRICE_USD, fontPriceLabel, type PreviewStyle, type LeagueId } from "./content";
 import { JerseyAdmin } from "./Admin";
+import {AdminCommerce} from "./Commerce";
 
-const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"0", published:false,is_hot:false};
+const empty = {name:"", league:"premier-league" as LeagueId, club:leagueWide, season:seasons[0], description:"", competition:"", price:"2", published:false,is_hot:false};
 const errorText = (e: unknown) => e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : "Request failed. Please try again.";
 const allowed = /\.(ttf|otf|woff|woff2)$/i;
 const filename = (file: File) => crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
@@ -24,7 +25,7 @@ export function CatalogueAdmin({back,onChanged}: {back: () => void;onChanged:()=
   const [password,setPassword] = useState("");
   const [notice,setNotice] = useState("");
   const [busy,setBusy] = useState(false);
-  const [tab,setTab] = useState<"catalogue"|"collections"|"jerseys">("catalogue");
+  const [tab,setTab] = useState<"catalogue"|"collections"|"jerseys"|"orders"|"requests">("catalogue");
   useEffect(() => {
     let alive = true;
     const check = async () => {
@@ -49,7 +50,7 @@ export function CatalogueAdmin({back,onChanged}: {back: () => void;onChanged:()=
     } catch(e) {setNotice(errorText(e));} finally {setBusy(false);}
   }
   async function logout() {const {error}=await supabase.auth.signOut(); if(error) setNotice(error.message); else {setStatus("login");setNotice("");}}
-  if(status !== "admin") return <section className="page"><a className="back" href="#fonts"><ArrowLeft/> Store</a><div className="admin-login">
+  if(status !== "admin") return <section className="page"><a className="back" href="/#fonts"><ArrowLeft/> Store</a><div className="admin-login">
     <h1>Admin access</h1>
     {status==="loading" ? <p>Checking session…</p> : status==="forbidden" ? <><p>This account is not authorized to manage ColeFonts.</p><button className="cta" onClick={logout}>Sign out</button></> : <form onSubmit={login}>
       <p>Sign in with your authorized Supabase admin account.</p>
@@ -62,8 +63,8 @@ export function CatalogueAdmin({back,onChanged}: {back: () => void;onChanged:()=
   return <section className="page admin"><div className="row admin-top"><button onClick={back}><ArrowLeft/> Store</button><button className="under" onClick={logout}><LogOut size={17}/> Sign out</button></div>
     <h1>Manage ColeFonts</h1><p className="lede">Upload fonts by league, club, country, World Cup and year. Manage collection visibility before publishing to your storefront.</p>
     {notice && <p role="alert">{notice}</p>}
-    <div className="filters admin-tabs"><button aria-pressed={tab==="catalogue"} onClick={()=>setTab("catalogue")}>Font catalogue</button><button aria-pressed={tab==="collections"} onClick={()=>setTab("collections")}>Collections</button><button aria-pressed={tab==="jerseys"} onClick={()=>setTab("jerseys")}>Existing jersey photos</button></div>
-    {tab==="catalogue"? <ManageFonts onChanged={onChanged}/> : tab==="collections" ? <CollectionAdmin onChanged={onChanged}/> : <JerseyAdmin back={back}/>}
+    <div className="filters admin-tabs"><button aria-pressed={tab==="catalogue"} onClick={()=>setTab("catalogue")}>Font catalogue</button><button aria-pressed={tab==="collections"} onClick={()=>setTab("collections")}>Collections</button><button aria-pressed={tab==="jerseys"} onClick={()=>setTab("jerseys")}>Existing jersey photos</button><button aria-pressed={tab==="orders"} onClick={()=>setTab("orders")}>Orders & payments</button><button aria-pressed={tab==="requests"} onClick={()=>setTab("requests")}>Font requests</button></div>
+    {tab==="catalogue"? <ManageFonts onChanged={onChanged}/> : tab==="collections" ? <CollectionAdmin onChanged={onChanged}/> : tab==="jerseys" ? <JerseyAdmin back={back}/> : <AdminCommerce key={tab} kind={tab}/>}
   </section>
 }
 
@@ -107,8 +108,8 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     const matched=collections.find(c=>c.league===r.league&&sameCollection(c.name,r.club));
     setCustomClub(!matched);setFormVersion(v=>v+1);setEditing(r);setFont(null);setCover(null);setStoredSource(null);
     setRegion(r.league==="club"&&matched?collectionRegion(matched):"");
-    setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:String(r.price),published:r.published,is_hot:r.is_hot===true});
-    setPreviewStyle(r.preview_metadata?{text:r.preview_metadata.text,number:r.preview_metadata.number,background:r.preview_metadata.background,foreground:r.preview_metadata.foreground}:teamStyle(r.league,r.club));
+    setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:"2",published:r.published,is_hot:r.is_hot===true});
+    setPreviewStyle(r.preview_metadata&&!needsWatermarkRefresh(r)?defaultPreviewStyle(r.league,r.club,r.preview_metadata):teamStyle(r.league,r.club));
     setMessage("");setError("");document.getElementById("catalogue-form")?.scrollIntoView({behavior:"smooth"});
   }
   async function loadExistingFont(){
@@ -134,8 +135,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     if(!editing && !font) {setError("Choose an actual font file.");return;}
     if(font && (!allowed.test(font.name) || font.size > 10*1024*1024 || font.size === 0)) {setError("Use a TTF, OTF, WOFF or WOFF2 file up to 10 MB.");return;}
     if(cover && (!["image/jpeg","image/png","image/webp"].includes(cover.type) || cover.size>5*1024*1024)) {setError("Use a JPG, PNG or WebP image up to 5 MB.");return;}
-    const price=Number(form.price);
-    if(!Number.isFinite(price)||price<0||price>99999999.99) {setError("Enter a valid USD price.");return;}
+    const price=FONT_PRICE_USD;
     // New and replaced files always receive previews automatically. Existing records remain editable.
     if(editing && form.published && !font && !storedSource && !hasProtectedPreview(editing)){setError("Generate a protected preview from the stored font before publishing.");return;}
     setBusy(true);
@@ -154,7 +154,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       if(error) throw error;
       committed=true;
       const cleanup = [];
-      if(newFont && editing?.font_path) cleanup.push(supabase.storage.from("font-files").remove([editing.font_path]));
+      // Preserve previous original: paid and pending orders can reference this version.
       if(newCover && editing?.cover_path) cleanup.push(supabase.storage.from("font-covers").remove([editing.cover_path]));
       if(newPreview && editing && hasProtectedPreview(editing)) cleanup.push(supabase.storage.from(PREVIEW_BUCKET).remove([editing.preview_path!]));
       const results = await Promise.allSettled(cleanup);
@@ -174,7 +174,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   async function regenerateLegacy(){
     const pending=rows.filter(needsWatermarkRefresh);
     if(!pending.length)return;
-    if(!confirm("Refresh A–Z previews with one centered watermark for "+pending.length+" fonts? Original files and publish settings will stay unchanged."))return;
+    if(!confirm("Regenerate A–Z previews with their home-kit backgrounds and one centered watermark for "+pending.length+" fonts? Original files and publish settings will stay unchanged."))return;
     setBusy(true);setError("");setMessage("");
     let succeeded=0;const failed:string[]=[];
     for(let i=0;i<pending.length;i++){
@@ -183,7 +183,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       try{
         const {data,error}=await supabase.storage.from("font-files").download(row.font_path);
         if(error||!data)throw error||new Error("No font file returned.");
-        const style=row.preview_metadata||teamStyle(row.league,row.club);
+        const style=teamStyle(row.league,row.club);
         const generated=await generateFontPreviews(data,style);
         path=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
         const {error:saveError}=await supabase.from("font_catalogue").update({preview_path:path,specimen_path:null,preview_metadata:generated.metadata}).eq("id",row.id).eq("font_path",row.font_path).select("id").single();
@@ -195,7 +195,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       }
     }
     setMigrationProgress("");setBusy(false);
-    setMessage(succeeded+" preview watermarks refreshed. "+(failed.length?failed.length+" failed; retry or edit those fonts.":"All previews are up to date."));
+    setMessage(succeeded+" home-kit previews regenerated. "+(failed.length?failed.length+" failed; retry or edit those fonts.":"All previews are up to date."));
     if(failed.length)setError(failed.join(" | "));
     reset();await refresh();onChanged();
   }
@@ -241,25 +241,25 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <label>Year / season<input aria-label="Upload season" required list="seasons" pattern="[0-9]{4}(/[0-9]{2})?" placeholder={calendar?"2026":"2025/26"} value={form.season} onChange={e=>patch({season:e.target.value})}/><datalist id="seasons">{yearSuggestions.map(y=><option key={y} value={y}/>)}</datalist></label>
       <label>Competition (optional)<input maxLength={100} placeholder="e.g. Champions League, domestic cup, league" value={form.competition} onChange={e=>patch({competition:e.target.value})}/></label>
       <label>Description<textarea rows={3} maxLength={5000} value={form.description} onChange={e=>patch({description:e.target.value})}/></label>
-      <label>Price (USD — 0 for free)<input type="number" min="0" step=".01" required value={form.price} onChange={e=>patch({price:e.target.value})}/></label>
+      <label>Fixed font price<input type="text" readOnly value={fontPriceLabel()}/></label>
       <label>Font file (TTF, OTF, WOFF, WOFF2){editing && <span className="field-note">Leave blank to keep existing file</span>}<input key={"font-"+formVersion} type="file" accept=".ttf,.otf,.woff,.woff2" onChange={e=>{setFont(e.target.files?.[0]||null);setStoredSource(null);}}/>{font && <span className="field-note">{font.name}</span>}</label>
-      <p className="field-note">The preview uses A–Z and 0–9 with collection colors. Missing glyphs are omitted, never substituted.</p>
+      <p className="field-note">The preview uses A–Z and 0–9 with home-kit patterns and colors. Missing glyphs are omitted, never substituted.</p>
       <PreviewStudio source={font||storedSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
       <label>Optional private artwork (admin archive only)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <span className="field-note">Existing artwork is kept privately.</span>}</label>
       <label className="check-label"><input type="checkbox" checked={form.is_hot} onChange={e=>patch({is_hot:e.target.checked})}/> Feature in HOT FONTS</label>
       <label className="check-label"><input type="checkbox" checked={form.published} onChange={e=>patch({published:e.target.checked})}/> Publish on storefront</label>
       <button className="cta" disabled={busy}><Upload size={18}/> {busy?"Saving…":editing?"Save changes":"Save font"}</button>
-      <p className="field-note">Only upload fonts and imagery you have permission to distribute. Paid files stay private until payment is implemented.</p>
+      <p className="field-note">Only upload fonts and imagery you have permission to distribute. Original font files stay private. Verified buyers receive signed download links.</p>
       {error && <p className="demo error" role="alert">{error}</p>}{message && <p className="status-note" role="status">{message}</p>}
     </form>
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
-      {rows.some(needsWatermarkRefresh)&&<div className="migration-note"><p>{rows.filter(needsWatermarkRefresh).length} fonts need the cleaner centered watermark. Current protected previews remain available until replaced; older unprotected previews stay hidden.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Refresh all preview watermarks</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
+      {rows.some(needsWatermarkRefresh)&&<div className="migration-note"><p>{rows.filter(needsWatermarkRefresh).length} fonts can be regenerated with home-kit backgrounds and the centered watermark. Original files are unchanged. Current protected previews remain available until replaced.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Regenerate all home-kit previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
         {hasProtectedPreview(r)&&previewUrls.get(r.preview_path!)&&<img src={previewUrls.get(r.preview_path!)} alt="Watermarked preview"/>}
-        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.is_hot?"🔥 Hot · ":""}{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {Number(r.price)===0?"Free":"$"+r.price} · {needsWatermarkRefresh(r)?"Watermark refresh needed":"Protected preview"}</span></div>
+        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.is_hot?"🔥 Hot · ":""}{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {fontPriceLabel()} · {needsWatermarkRefresh(r)?"Home-kit refresh needed":"Protected preview"}</span></div>
         <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>toggleHot(r)}>{r.is_hot?"Remove hot":"🔥 Feature"}</button><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
       </article>)}
     </div>

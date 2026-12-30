@@ -1,0 +1,87 @@
+COLEFONTS V10 — ONLY UPDATED FILES
+===================================
+Prerequisite: the existing ColeFonts V6/V7 database and V9 website.
+Make a backup of your repository and Supabase database first.
+
+1. In Supabase > the EXISTING ColeFonts project > SQL Editor > New query, open
+   COLEFONTS_V10_SETUP.sql (provided separately), copy its whole contents, then
+   click Run. Wait for Success. The transaction creates private order and
+   request storage and sets every font price to $2 / ₦2,000. It preserves
+   catalogue rows, existing admin accounts and fonts. Do not rerun older
+   pricing migrations after V10. This SQL requires the existing V6/V7 schema.
+
+2. Extract this zip directly into the ROOT of the existing local ColeFonts
+   GitHub repository, the folder containing package.json. Replace matching
+   files and keep the supplied folder structure. Do NOT delete the rest of
+   your repository, public image assets, or your existing configuration.
+   No new npm packages are required. In GitHub Desktop, commit "ColeFonts V10"
+   and Push origin; Vercel will build your connected repository.
+   Keep your actual .env and secret keys out of GitHub.
+
+3. Open https://colefonts.vercel.app/ and https://colefonts.vercel.app/admin
+   after the Vercel deployment shows Ready. The fallback is
+   https://colefonts.vercel.app/#admin (refresh should work).
+   The existing authorized Supabase login remains unchanged. Orders &
+   payments and Font requests now have separate admin tabs.
+   The homepage still uses the same three-kit dressing-room compositions,
+   3-second club carousel, red/white identity, fonts and centered watermark.
+   The new red glass interaction approximates a liquid-glass highlight;
+   exact appearance varies by browser. Mobile images have been compressed.
+
+SERVER CONFIGURATION — DO NOT PUT SECRET VALUES IN GITHUB OR CHAT
+=================================================================
+In Vercel > ColeFonts project > Settings > Environment Variables, retain:
+VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (public browser values).
+Set the following SERVER-ONLY variables (not VITE_ variables):
+SUPABASE_SERVICE_ROLE_KEY      = service_role key of the SAME Supabase project
+PAYSTACK_MODE                  = test
+PAYSTACK_SECRET_KEY            = Paystack TEST secret key (sk_test_...)
+PAYSTACK_WEBHOOK_SECRET        = only if Paystack provides a dedicated webhook
+                                 signing secret; otherwise leave unset
+COLEFONTS_TEST_EMAIL           = your own test buyer email
+COLEFONTS_PAYMENTS_ENABLED     = false (initially)
+COLEFONTS_USD_ENABLED          = false (until Paystack confirms USD)
+COLEFONTS_SITE_URL             = https://colefonts.vercel.app
+COLEFONTS_DOWNLOAD_SECRET      = secure random 64 hex characters
+                                 (e.g. openssl rand -hex 32; keep private
+                                 and backed up, never change casually)
+RESEND_API_KEY                 = Resend API key
+COLEFONTS_FROM_EMAIL           = e.g. ColeFonts <orders@your-verified-domain>
+                                  Use an actual verified sender domain.
+The .env.example is only a template, not an environment file.
+A new deployment is required after changing Vercel environment variables.
+Your font request form can work once the database and service-role key
+are configured; sending availability emails requires the email configuration.
+
+PAYSTACK TEST AND LIVE CHECKLIST
+=================================
+Set the Paystack webhook URL for the correct payment environment:
+https://colefonts.vercel.app/api/commerce?action=webhook
+For the test environment, use the test secret key and your own test email.
+After the variables are set and Resend can deliver to your test email,
+set COLEFONTS_PAYMENTS_ENABLED=true and redeploy. Test an uploaded font
+with a Paystack test payment. Expect a test receipt, an admin paid order,
+and NO original font download in test mode. Verify font request submission
+and your admin request workflow. Test access with a non-admin user.
+Before live checkout: confirm your Paystack account is activated, verify
+NGN payments/settlement, test email delivery; use your live secret and any
+corresponding live webhook secret, switch PAYSTACK_MODE=live and keep USD
+disabled until specifically approved. Enable USD only when your Paystack
+account is approved to collect USD; Zenith domiciliary settlement eligibility
+must be confirmed by Paystack. Test mode orders never release originals.
+Keep payment disabled if any configuration or verification check fails.
+Do not change COLEFONTS_DOWNLOAD_SECRET after live sales: it signs the
+permanent receipt links; file download URLs themselves expire after two
+minutes. Only grant access to fonts that you have the rights to distribute.
+
+TEST RESULTS / LIMITATIONS
+===========================
+npm run build passed (TypeScript and Vite).
+node --test tests/commerce-v10.test.mjs passed (4 tests with mocked provider
+and database services, including checkout, payment amount verification,
+webhook validation, receipts, recovery, secure downloads and font requests).
+The real Supabase migration, Vercel serverless deployment, real Paystack and
+Resend accounts, admin login and mobile browser visuals still require live
+testing. Local browser executable was unavailable. If the original browser
+connection-reset problem persists, diagnose the actual network/DNS separately;
+this update optimizes the app and its routing, not the user's internet link.

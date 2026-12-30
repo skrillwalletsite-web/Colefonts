@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient";
-import { fonts, leagues, leagueName, findClub, defaultPreviewStyle, PREVIEW_WATERMARK_STYLE, type PreviewStyle, type Font, type LeagueId, type PreviewMetadata } from "./content";
+import {KIT_BACKGROUND_VERSION} from "./homeKits";
+import { fonts, leagues, leagueName, findClub, defaultPreviewStyle, PREVIEW_WATERMARK_STYLE, FONT_PRICE_USD, type PreviewStyle, type Font, type LeagueId, type PreviewMetadata } from "./content";
 
 export const leagueWide = "League-wide";
 export type CollectionRow = {league: LeagueId; name: string; normalized_name: string; enabled: boolean; club_region?: string; crest_path?: string|null; preview_style?:PreviewStyle|null};
@@ -35,7 +36,7 @@ export type FontRow = {
 };
 export const PREVIEW_BUCKET = "font-previews-v4";
 export const hasProtectedPreview = (row:FontRow) => row.preview_metadata?.version === 4 && !!row.preview_path?.startsWith("v4/");
-export const needsWatermarkRefresh = (row:FontRow) => !hasProtectedPreview(row) || row.preview_metadata?.watermarkStyle !== PREVIEW_WATERMARK_STYLE;
+export const needsWatermarkRefresh = (row:FontRow) => !hasProtectedPreview(row) || row.preview_metadata?.watermarkStyle !== PREVIEW_WATERMARK_STYLE || row.preview_metadata?.kitBackgroundVersion !== KIT_BACKGROUND_VERSION;
 export async function signAsset(bucket:string,path:string):Promise<string|undefined>{
   const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,600);
   return !error?data?.signedUrl:undefined;
@@ -53,8 +54,8 @@ export function rowToFont(row: FontRow, urls = new Map<string,string>()): Font {
   const protectedPreview=hasProtectedPreview(row);
   return {
     id: row.id, name: row.name, league: row.league, club: row.club, season: row.season,
-    style: "Jersey lettering", description: row.description, free: Number(row.price) === 0,
-    price: Number(row.price), badge: Number(row.price) === 0 ? "Free" : "Premium",
+    style: "Jersey lettering", description: row.description, free: false,
+    price: FONT_PRICE_USD, badge: "Premium",
     weights: row.font_path.split(".").pop()?.toUpperCase() + " font file",
     sample: "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789", file: "", css: "", stack: 'system-ui, sans-serif',
     sourcePath: row.font_path, hot:row.is_hot===true, competition:row.competition||"",
@@ -100,9 +101,6 @@ export function selectHotFonts(catalog:Font[]):Font[] {
 }
 export async function getFreeFile(f: Font) {
   if (!f.sourcePath) throw new Error("This is an illustrative preview, not a downloadable font.");
-  if (!f.free) throw new Error("Premium downloads require a verified purchase.");
-  const {data, error} = await supabase.storage.from("font-files").createSignedUrl(f.sourcePath, 120);
-  if (error) throw error;
-  return data.signedUrl;
+  throw new Error("All fonts require a verified purchase. Use the secure checkout and your emailed download link.");
 }
 export const fontTitle = (id: LeagueId) => leagues.find(l => l.id === id)?.name || id;

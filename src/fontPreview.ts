@@ -1,4 +1,5 @@
 import type { Font as ParsedFont, Glyph } from "fontkit";
+import { KIT_BACKGROUND_VERSION, isKitColor, patternTouchesGlyphs } from "./homeKits";
 import { PREVIEW_WATERMARK_STYLE, type PreviewStyle, type PreviewMetadata } from "./content";
 
 export const PREVIEW_VERSION = 4;
@@ -11,6 +12,33 @@ function luminance(hex:string){
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 }
 export const contrastEnough=(bg:string,fg:string)=>isHex(bg)&&isHex(fg)&&(Math.max(luminance(bg),luminance(fg))+.05)/(Math.min(luminance(bg),luminance(fg))+.05)>=4.5;
+export function contrastForKit(style:PreviewStyle) {
+  return contrastEnough(style.background,style.foreground)&&(!patternTouchesGlyphs(style.kitPattern)||contrastEnough(style.accent||style.background,style.foreground));
+}
+function paintKitBackground(ctx:CanvasRenderingContext2D,w:number,h:number,style:PreviewStyle){
+  ctx.fillStyle=style.background;ctx.fillRect(0,0,w,h);
+  const accent=isKitColor(style.accent)?style.accent:style.background;
+  ctx.fillStyle=accent;
+  switch(style.kitPattern){
+    case "side-panels":
+      // Keep contrast panels outside the glyph safe area.
+      ctx.fillRect(0,0,28,h);ctx.fillRect(w-28,0,28,h);break;
+    case "stripes":
+      for(let x=0;x<w;x+=w/3)ctx.fillRect(x,0,w/6,h);break;
+    case "pinstripes":
+      for(let x=9;x<w;x+=22)ctx.fillRect(x,0,3,h);break;
+    case "center-stripe":
+      ctx.fillRect(w*.40,0,w*.20,h);break;
+    default:break;
+  }
+  // A fine diagonal weave and soft fabric shading, baked beneath the lettering.
+  ctx.save();
+  ctx.strokeStyle="rgba(255,255,255,.045)";ctx.lineWidth=1;
+  for(let x=-h;x<w;x+=5){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+h,h);ctx.stroke()}
+  ctx.strokeStyle="rgba(0,0,0,.035)";
+  for(let x=0;x<w+h;x+=5){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-h,h);ctx.stroke()}
+  ctx.restore();
+}
 function safeGlyph(g:Glyph){
   return g.id>0 && g.path.commands.length>0 &&
     [g.bbox.minX,g.bbox.maxX,g.bbox.minY,g.bbox.maxY].every(Number.isFinite);
@@ -50,7 +78,7 @@ function watermark(ctx:CanvasRenderingContext2D,w:number,h:number) {
 }
 export async function generateFontPreviews(source:Blob,style:PreviewStyle):Promise<GeneratedPreview>{
   if(source.size===0||source.size>10*1024*1024)throw new Error("Choose a font file up to 10 MB.");
-  if(!contrastEnough(style.background,style.foreground))throw new Error("Choose text and background colors with stronger contrast.");
+  if(!contrastForKit(style))throw new Error("Choose lettering that contrasts with the base and stripe colors.");
   const {create}=await import("fontkit");
   const parsed=create(new Uint8Array(await source.arrayBuffer()));
   if(!parsed||!("glyphForCodePoint" in parsed))throw new Error("Upload an individual TTF, OTF, WOFF or WOFF2 font.");
@@ -63,13 +91,12 @@ export async function generateFontPreviews(source:Blob,style:PreviewStyle):Promi
   // Keep the public raster modest in resolution; never provide raw vectors or a full font file as preview.
   const w=720,h=450,c=document.createElement("canvas");c.width=w;c.height=h;
   const ctx=c.getContext("2d");if(!ctx)throw new Error("Canvas is unavailable in this browser.");
-  ctx.fillStyle=style.background;ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle=style.foreground+"50";ctx.lineWidth=1;ctx.strokeRect(20,20,w-40,h-40);
+  paintKitBackground(ctx,w,h,style);
   const rows=[subset(ALPHABET.slice(0,13)),subset(ALPHABET.slice(13)),digits].filter(Boolean);
   const rowH=320/rows.length;
   rows.forEach((row,i)=>drawText(ctx,font,row,42,65+i*rowH,636,rowH-19,style.foreground));
   watermark(ctx,w,h);
   const thumbnail=await new Promise<Blob>((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Could not create preview image.")),"image/png"));
   const missing=ALPHABET.length+DIGITS.length-all.length;
-  return {thumbnail,metadata:{...style,text:ALPHABET,number:DIGITS,actualText:upper,actualNumber:digits,characters:all,glyphCount:all.length,version:PREVIEW_VERSION,watermarkStyle:PREVIEW_WATERMARK_STYLE},note:missing?missing+" unsupported characters omitted; no substitute glyphs used.":""};
+  return {thumbnail,metadata:{...style,text:ALPHABET,number:DIGITS,actualText:upper,actualNumber:digits,characters:all,glyphCount:all.length,version:PREVIEW_VERSION,watermarkStyle:PREVIEW_WATERMARK_STYLE,kitBackgroundVersion:KIT_BACKGROUND_VERSION},note:missing?missing+" unsupported characters omitted; no substitute glyphs used.":""};
 }

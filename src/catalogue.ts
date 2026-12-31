@@ -36,13 +36,13 @@ export type FontRow = {
 };
 export const PREVIEW_BUCKET = "font-previews-v4";
 export const hasProtectedPreview = (row:FontRow) => row.preview_metadata?.version === 4 && !!row.preview_path?.startsWith("v4/");
-export const needsWatermarkRefresh = (row:FontRow) => !hasProtectedPreview(row) || row.preview_metadata?.watermarkStyle !== PREVIEW_WATERMARK_STYLE || row.preview_metadata?.kitBackgroundVersion !== KIT_BACKGROUND_VERSION;
+export const needsWatermarkRefresh = (row:FontRow) => !hasProtectedPreview(row) || row.preview_metadata?.watermarkStyle !== PREVIEW_WATERMARK_STYLE || row.preview_metadata?.kitBackgroundVersion !== KIT_BACKGROUND_VERSION || row.preview_metadata?.layoutVersion !== 12;
 export async function signAsset(bucket:string,path:string):Promise<string|undefined>{
   const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,600);
   return !error?data?.signedUrl:undefined;
 }
 export async function signPreviews(rows:FontRow[]):Promise<Map<string,string>>{
-  const paths=[...new Set(rows.filter(hasProtectedPreview).map(r=>r.preview_path!))];
+  const paths=[...new Set(rows.filter(hasProtectedPreview).flatMap(r=>[r.preview_path!,...(r.preview_metadata?.slides||[]).map(s=>s.path).filter(p=>p.startsWith("v4/"))]))];
   const urls=new Map<string,string>();
   for(let i=0;i<paths.length;i+=50){
     const {data,error}=await supabase.storage.from(PREVIEW_BUCKET).createSignedUrls(paths.slice(i,i+50),600);
@@ -61,6 +61,7 @@ export function rowToFont(row: FontRow, urls = new Map<string,string>()): Font {
     sourcePath: row.font_path, hot:row.is_hot===true, competition:row.competition||"",
     previewImage:protectedPreview?urls.get(row.preview_path!):undefined,
     previewMetadata:protectedPreview?row.preview_metadata||undefined:undefined,
+    previewSlides:protectedPreview?(row.preview_metadata?.slides||[]).flatMap(s=>{const url=urls.get(s.path);return url?[{team:s.team,url,backgroundStatus:s.backgroundStatus}]:[]}):undefined,
     jersey: {club: row.club, season: row.season, body: "#1f3862", accent: "#17243b", number: "#ffffff"},
   };
 }

@@ -162,7 +162,7 @@ function TypographyArt({f,detail=false}: {f:Font;detail?:boolean}) {
   return <div className={"typography-art"+(detail?" typography-detail":"")}>
     {src&&!failed?<img className="type-preview-image" src={src} alt={f.name+" — watermarked alphabet A–Z and numbers 0–9"} loading={detail?"eager":"lazy"} draggable={false} onError={()=>setFailed(true)}/>:
       <div className="type-preview-pending"><Layers3 size={38}/><span>Protected preview coming soon</span></div>}
-    {!detail&&<span className="type-price-tag">{f.sourcePath?"Font":"Reference"}</span>}
+    {!detail&&f.previewMetadata?.layoutVersion!==12&&<span className="type-price-tag">{f.sourcePath?"Font":"Reference"}</span>}
   </div>;
 }
 function FontCard({f}: {f: Font; add?: Add}) {
@@ -177,17 +177,41 @@ function FontCard({f}: {f: Font; add?: Add}) {
     </a>
   </article>;
 }
+function ProductPreview({f}:{f:Font}){
+  const slides=(f.previewSlides||[]);
+  const [index,setIndex]=useState(0);
+  const [paused,setPaused]=useState(false);
+  const reduced=typeof window!=="undefined"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const total=1+slides.length;
+  useEffect(()=>{setIndex(0);setPaused(false)},[f.id]);
+  useEffect(()=>{
+    if(total<2||paused||reduced)return;
+    const timer=window.setInterval(()=>setIndex(i=>(i+1)%total),3000);
+    return ()=>window.clearInterval(timer);
+  },[total,paused,reduced]);
+  const i=index%total;const active=slides[i-1];
+  const display=active?{...f,previewImage:active.url}:f;
+  return <div className="product-preview-gallery">
+    <TypographyArt f={display} detail/>
+    {slides.length>0&&<div className="specimen-gallery-controls">
+      <div className="row"><button type="button" aria-label="Previous preview" onClick={()=>{setPaused(true);setIndex((i-1+total)%total)}}>‹</button><strong>{active?.team||"Premier League"} · {seasonLabel(f)}</strong><button type="button" aria-label="Next preview" onClick={()=>{setPaused(true);setIndex((i+1)%total)}}>›</button></div>
+      <div className="specimen-gallery-tabs">{["League",...slides.map(s=>s.team)].map((team,n)=><button type="button" aria-pressed={i===n} key={team} onClick={()=>{setPaused(true);setIndex(n)}}>{team}</button>)}</div>
+      {!reduced&&<button className="under gallery-pause" type="button" onClick={()=>setPaused(p=>!p)}>{paused?"Play slideshow":"Pause slideshow"}</button>}
+    </div>}
+    {f.previewMetadata?.layoutVersion===12&&<p className="field-note">{active?.backgroundStatus||f.previewMetadata.backgroundStatus}</p>}
+  </div>;
+}
 function Detail({f,add}: {f:Font;add:Add}) {
   const catalog = useContext(Catalogue);
   return <section className="page detail-page">
     <a href={leagueLink(f.league)} className="back"><ArrowLeft/> {leagueName(f.league)}</a>
     <div className="split detail-split"><div>
-      <TypographyArt f={f} detail/>
+      <ProductPreview f={f}/>
       <p className="field-note preview-protection-note"><Shield size={16}/> Watermarked A–Z and 0–9 specimen. Only supported characters are shown.</p>
     </div><div>
       <small>{leagueName(f.league)} · {clubLabel(f)} · {seasonLabel(f)}{f.competition?" · "+f.competition:""}</small>
       <h1>{f.name}</h1><h2 className="detail-price">{fontPriceLabel()}</h2>
-      <p>{f.description}</p><p className="weights">{f.weights}</p>{f.sourcePath&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Original premium files remain private.</p>}
+      <p>{f.description}</p><p className="weights">{f.previewMetadata?.artwork?.formats?.length?f.previewMetadata.artwork.formats.join(" · "):f.weights}</p>{f.sourcePath&&f.previewImage&&<p className="field-note">Image previews show real glyphs. Decorative effects and added emblems are for presentation purposes. Original premium files remain private.</p>}
       {!f.sourcePath && <p className="sample-note">Illustrative reference, not a verified official font. The original uploaded font will replace this sample.</p>}
       {!f.sourcePath ? <a className="cta" href={"#request?"+new URLSearchParams({category:f.league,club:clubLabel(f),season:seasonLabel(f)})}>Request this font <ArrowRight/></a> : <><button className="cta" onClick={()=>add(f,1,1)}>Add to cart <ShoppingBag size={20}/></button><p className="field-note">Secure guest checkout. Your receipt and download link are sent by email.</p></>}
       <details><summary>Font details</summary><p>{clubLabel(f)} · {seasonLabel(f)}. Only use files according to the applicable font licence.</p></details>

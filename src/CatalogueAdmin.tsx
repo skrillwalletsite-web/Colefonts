@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, Upload, LogOut, Pencil, Archive, Search } from "lucide-react";
 import { supabase } from "./supabaseClient";
 import { PreviewStudio } from "./PreviewStudio";
-import { generateFontPreviews } from "./fontPreview";
+import { slideAssetKey,type PreviewAssets,type PreviewOptions } from "./fontPreview";
+import { kitReference,isPL,PL_TEAMS,formatForPath,type ArtworkSettings } from "./seasonKits";
+import { readArtwork,writeArtwork,generateAndUpload,collectionCrestPaths,VALID_ARTWORK_TYPES } from "./previewAssets";
 import { seasons, calendarSeasons, worldCupSeasons, leagueWide, PREVIEW_BUCKET, hasProtectedPreview, needsWatermarkRefresh, signPreviews, loadCollections, sameCollection, collectionRegion, collectionPreview, type FontRow, type CollectionRow } from "./catalogue";
 import { CollectionAdmin } from "./CollectionAdmin";
 import { leagues, publicLeagues, isNationalCollection, isLeagueWideCategory, adminLeagueName, leagueName, defaultPreviewStyle, FONT_PRICE_USD, fontPriceLabel, type PreviewStyle, type LeagueId } from "./content";
@@ -92,6 +94,42 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   const [region,setRegion]=useState("");
   const [previewStyle,setPreviewStyle]=useState<PreviewStyle>(defaultPreviewStyle(empty.league,empty.club));
   const [storedSource,setStoredSource]=useState<Blob|null>(null);
+  const [artwork,setArtwork]=useState<ArtworkSettings>({effect:"print",formats:[],manual:false});
+  const [assets,setAssets]=useState<PreviewAssets>({});
+  const [assetsLoading,setAssetsLoading]=useState(false);
+  const [assetError,setAssetError]=useState(false);
+  const [crestPaths,setCrestPaths]=useState<Record<string,string>>({});
+  const identity={name:form.name,league:form.league,club:form.club,season:form.season,competition:form.competition};
+  const previewOptions:PreviewOptions={identity,artwork,assets,crestPaths};
+  function setAsset(key:string,file:File|undefined){
+    if(file&&(!VALID_ARTWORK_TYPES.includes(file.type)||file.size>5*1024*1024||!file.size)){setError("Use a JPG, PNG or WebP artwork image up to 5 MB.");return;}
+    setAssets(a=>({...a,[key]:file}));
+  }
+  useEffect(()=>{
+    let active=true;
+    setAssetsLoading(false);setAssetError(false);setAssets({});
+    if(editing?.preview_metadata?.artwork?.assets){
+      setAssetsLoading(true);
+      readArtwork(editing.preview_metadata.artwork.assets).then(a=>{if(active)setAssets(a);}).catch(()=>{if(active){setAssetError(true);setError("Could not load saved preview artwork. Retry editing before saving.");}}).finally(()=>{if(active)setAssetsLoading(false);});
+    }
+    return ()=>{active=false;};
+  },[editing?.id,formVersion]);
+  useEffect(()=>{
+    let active=true;
+    const keys:Record<string,string>={main:form.club};
+    if(isPL(identity))for(const team of PL_TEAMS)keys[slideAssetKey(team)]=team;
+    setCrestPaths({});
+    collectionCrestPaths(collections,keys,form.league).then(p=>{if(active)setCrestPaths(p)});
+    return ()=>{active=false;};
+  },[collections,form.club,form.league]);
+  useEffect(()=>{
+    if(!artwork.manual)setPreviewStyle(kitReference(identity).style);
+  },[form.league,form.club,form.season,artwork.manual]);
+  useEffect(()=>{
+    if(font){setArtwork(a=>({...a,formats:formatForPath(font.name)}));}
+    else if(editing&&!archiveFile.test(editing.font_path))setArtwork(a=>({...a,formats:formatForPath(editing.font_path)}));
+  },[font,editing?.id]);
+
   const previewSource=replacementArchive||existingArchive?previewFont:font||storedSource;
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("all");
@@ -116,23 +154,17 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     }
     return ()=>{active=false};
   },[editing?.font_path,formVersion]);
-  // The first collection defaults arrive asynchronously; don't overwrite edited user input.
-  useEffect(()=>{
-    if(editing||!collections.length)return;
-    const bundled=defaultPreviewStyle(form.league,form.club);
-    const row=collections.find(c=>c.league===form.league&&sameCollection(c.name,form.club));
-    if(row?.preview_style)setPreviewStyle(s=>JSON.stringify(s)===JSON.stringify(bundled)?collectionPreview(row):s);
-  },[collections,form.league,form.club,editing]);
-  function teamStyle(league:LeagueId,club:string){const row=collections.find(c=>c.league===league&&sameCollection(c.name,club));return row?collectionPreview(row):defaultPreviewStyle(league,club);}
+  function teamStyle(league:LeagueId,club:string,season=form.season){return kitReference({name:form.name,league,club,season}).style;}
   function reset() {
-    setCustomClub(false);setFormVersion(v=>v+1);setForm({...empty});setRegion("");setEditing(null);setFont(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);setCover(null);setStoredSource(null);setPreviewStyle(teamStyle(empty.league,empty.club));
+    setArtwork({effect:"print",formats:[],manual:false});setAssets({});setCustomClub(false);setFormVersion(v=>v+1);setForm({...empty});setRegion("");setEditing(null);setFont(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);setCover(null);setStoredSource(null);setPreviewStyle(teamStyle(empty.league,empty.club,empty.season));
   }
   function edit(r:FontRow) {
     const matched=collections.find(c=>c.league===r.league&&sameCollection(c.name,r.club));
     setCustomClub(!matched);setFormVersion(v=>v+1);setEditing(r);setFont(null);setPreviewFont(null);setDeliveryPassword("");setRemovePassword(false);setPasswordSaved(null);setPasswordCheckError(false);setCover(null);setStoredSource(null);
     setRegion(r.league==="club"&&matched?collectionRegion(matched):"");
     setForm({name:r.name,league:r.league,club:r.club,season:r.season,description:r.description,competition:r.competition||"",price:"2",published:r.published,is_hot:r.is_hot===true});
-    setPreviewStyle(r.preview_metadata&&!needsWatermarkRefresh(r)?defaultPreviewStyle(r.league,r.club,r.preview_metadata):teamStyle(r.league,r.club));
+    setArtwork(r.preview_metadata?.artwork||{effect:"print",formats:formatForPath(r.font_path),manual:false});
+    setPreviewStyle(r.preview_metadata?.artwork?.manual?defaultPreviewStyle(r.league,r.club,r.preview_metadata):teamStyle(r.league,r.club,r.season));
     setMessage("");setError("");document.getElementById("catalogue-form")?.scrollIntoView({behavior:"smooth"});
   }
   async function loadExistingFont(){
@@ -145,7 +177,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     const club=league==="club"?(prior?.name||""):league==="world-cup"?"Tournament-wide":league==="country"?"":leagueWide;
     setRegion(league==="club"&&prior?collectionRegion(prior):"");setCustomClub(false);
     patch({league,club,competition:league==="club"?"Champions League":"",season:editing?form.season:isNationalCollection(league)||league==="mls"?calendarSeasons[0]:seasons[0]});
-    setPreviewStyle(teamStyle(league,club));
+    setArtwork(a=>({...a,manual:false}));setPreviewStyle(teamStyle(league,club));
   }
   async function save(e: FormEvent) {
     e.preventDefault();setError("");setMessage("");
@@ -162,18 +194,31 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     if(deliveryPassword.length>256||/[\x00-\x1f\x7f-\x9f]/.test(deliveryPassword)){setError("Use a file password of up to 256 characters without line breaks or control characters.");return;}
     if(editing&&!font&&passwordSaved===null&&!passwordCheckError){setError("Wait for the private password status to load.");return;}
     if(editing&&!font&&passwordCheckError){setError("Private password storage is unavailable. Run the V11 SQL and reload.");return;}
+    if(assetsLoading||assetError){setError("Wait for saved artwork to load, or retry editing.");return;}
     if(cover && (!["image/jpeg","image/png","image/webp"].includes(cover.type) || cover.size>5*1024*1024)) {setError("Use a JPG, PNG or WebP image up to 5 MB.");return;}
     const price=FONT_PRICE_USD;
     // New and replaced files always receive previews automatically. Existing records remain editable.
-    if(editing && form.published && !editing.published && !previewSource && !hasProtectedPreview(editing)){setError("Generate a protected preview from the stored font before publishing.");return;}
+    if(editing && form.published && !editing.published && !previewSource && !hasProtectedPreview(editing) && archiveFile.test(editing.font_path)){setError("Generate a protected preview from the stored font before publishing.");return;}
     setBusy(true);
     let newFont:string|undefined, newCover:string|undefined, newPreview:string|undefined, committed=false, savingRecord=false;
     try {
-      const generated=previewSource?await generateFontPreviews(previewSource,previewStyle):null;
+      let source=previewSource;
+      // Raw original files can be regenerated without any re-upload.
+      const identityChanged=!!editing&&(editing.club!==form.club||editing.league!==form.league||editing.season!==form.season||editing.name!==form.name);
+      const settingsChanged=!!editing&&(JSON.stringify(artwork)!==JSON.stringify(editing.preview_metadata?.artwork||{effect:"print",formats:formatForPath(editing.font_path),manual:false}) || (artwork.manual&&["background","foreground","accent","kitPattern"].some(key=>previewStyle[key as keyof PreviewStyle]!==editing.preview_metadata?.[key as keyof PreviewStyle])));
+      const assetChanged=Object.entries(assets).some(([k,b])=>b instanceof File||(!b&&!!editing?.preview_metadata?.artwork?.assets?.[k]));
+      if(!source&&editing&&!archiveFile.test(editing.font_path)&&(needsWatermarkRefresh(editing)||identityChanged||settingsChanged||assetChanged)){
+        const {data,error}=await supabase.storage.from("font-files").download(editing.font_path);
+        if(error||!data)throw error||new Error("Cannot load stored font.");source=data;
+      }
+      if(!source&&editing&&archiveFile.test(editing.font_path)&&(identityChanged||settingsChanged||assetChanged))throw new Error("Select the extracted matching preview font to update the artwork. Your original archive stays unchanged.");
+      if(source&&identityChanged&&editing&&(editing.club!==form.club||editing.season!==form.season||editing.league!==form.league)&&Object.values(assets).some(b=>b&&!(b instanceof File)))throw new Error("You changed the season or collection. Replace or reset the saved custom artwork before updating the preview.");
+      const savedAssets=source?await writeArtwork(assets,editing?.preview_metadata?.artwork?.assets):undefined;
+      const generated=source?await generateAndUpload(source,previewStyle,{...previewOptions,artwork:{...artwork,assets:savedAssets}},upload):null;
       if(font) newFont = await upload("font-files",font);
       if(cover) newCover = await upload("font-covers",cover);
       if(generated){
-        newPreview=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
+        newPreview=generated.path;
       }
       const values={...form,name:form.name.trim(),club:form.club.trim(),description:form.description.trim(),competition:form.competition.trim(),price,font_path:newFont||editing?.font_path,cover_path:newCover||editing?.cover_path||null,preview_path:newPreview||editing?.preview_path||null,specimen_path:generated?null:editing?.specimen_path||null,preview_metadata:generated?.metadata||editing?.preview_metadata||null};
       const passwordAction=deliveryPassword.length>0?"set":(font||!editing||removePassword)?"clear":"keep";
@@ -187,7 +232,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       const cleanup = [];
       // Preserve previous original: paid and pending orders can reference this version.
       if(newCover && editing?.cover_path) cleanup.push(supabase.storage.from("font-covers").remove([editing.cover_path]));
-      if(newPreview && editing && hasProtectedPreview(editing)) cleanup.push(supabase.storage.from(PREVIEW_BUCKET).remove([editing.preview_path!]));
+      if(newPreview && editing && hasProtectedPreview(editing)) cleanup.push(supabase.storage.from(PREVIEW_BUCKET).remove([editing.preview_path!,...(editing.preview_metadata?.slides||[]).map(s=>s.path)]));
       const results = await Promise.allSettled(cleanup);
       setMessage(results.some(r=>r.status==="rejected" || (r.status==="fulfilled" && r.value.error)) ? "Font saved. Old asset cleanup needs attention." : "Font saved successfully.");
       reset(); await refresh(); onChanged();
@@ -215,7 +260,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
   // Upgrade older published or draft records without replacing their original font,
   // price, collection, publish flag, or private legacy artwork.
   async function regenerateLegacy(){
-    const pending=rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path));
+    const pending=rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path)&&!r.preview_metadata?.artwork);
     if(!pending.length)return;
     if(!confirm("Regenerate A–Z previews with their home-kit backgrounds and one centered watermark for "+pending.length+" fonts? Original files and publish settings will stay unchanged."))return;
     setBusy(true);setError("");setMessage("");
@@ -226,15 +271,18 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       try{
         const {data,error}=await supabase.storage.from("font-files").download(row.font_path);
         if(error||!data)throw error||new Error("No font file returned.");
-        const style=teamStyle(row.league,row.club);
-        const generated=await generateFontPreviews(data,style);
-        path=await upload(PREVIEW_BUCKET,new File([generated.thumbnail],"preview.png",{type:"image/png"}));
+        const rowIdentity={name:row.name,league:row.league,club:row.club,season:row.season,competition:row.competition};
+        const style=kitReference(rowIdentity).style;
+        const keys:Record<string,string>={main:row.club};
+        if(isPL(rowIdentity))for(const team of PL_TEAMS)keys[slideAssetKey(team)]=team;
+        const generated=await generateAndUpload(data,style,{identity:rowIdentity,artwork:{effect:"print",formats:formatForPath(row.font_path),manual:false},assets:{},crestPaths:await collectionCrestPaths(collections,keys,row.league)},upload);
+        path=generated.path;
         const {error:saveError}=await supabase.from("font_catalogue").update({preview_path:path,specimen_path:null,preview_metadata:generated.metadata}).eq("id",row.id).eq("font_path",row.font_path).select("id").single();
         if(saveError)throw saveError;
         committed=true;succeeded++;
       }catch(e){
         failed.push(row.name+": "+errorText(e));
-        if(path&&!committed)await supabase.storage.from(PREVIEW_BUCKET).remove([path]);
+        // Preserve unreferenced raster on ambiguous network failure; RLS keeps it private.
       }
     }
     setMigrationProgress("");setBusy(false);
@@ -275,11 +323,11 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       <label>Font name<input required maxLength={120} value={form.name} placeholder="e.g. Arsenal UCL 2026/27" onChange={e=>patch({name:e.target.value})}/></label>
       <label>Category<select aria-label="Upload league" value={form.league} disabled={busy} onChange={e=>chooseLeague(e.target.value as LeagueId)}>{publicLeagues.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}{editing?.league==="country"&&<option value="country">Legacy country (existing only)</option>}</select></label>
       {isLeagueWideCategory(form.league)&&<p className="field-note">One league-wide font for all clubs in this league. Choose UCL Fonts for team-specific lettering.</p>}
-      {form.league==="club"&&<label>Club country<select aria-label="Upload club country" value={region} disabled={busy} onChange={e=>{setRegion(e.target.value);patch({club:""});setPreviewStyle(teamStyle(form.league,""));}}><option value="">All countries</option>{availableRegions.map(r=><option key={r}>{r}</option>)}</select></label>}
-      <label>{form.league==="world-cup"?"World Cup collection / national team":form.league==="country"?"Country / national team":form.league==="club"?"Club":"League collection"}<select aria-label="Upload club" disabled={busy} value={isCustomClub?"__custom":match?.name||""} onChange={e=>{const custom=e.target.value==="__custom";setCustomClub(custom);const club=custom?"":e.target.value;patch({club});setPreviewStyle(teamStyle(form.league,club));}}><option value="">Select collection</option>{clubChoices.map(c=><option key={c.normalized_name} value={c.name}>{c.name}{c.enabled?"":" (Hidden)"}</option>)}{!isLeagueWideCategory(form.league)&&form.league!=="club"&&<option value="__custom">Add custom team</option>}</select></label>
+      {form.league==="club"&&<label>Club country<select aria-label="Upload club country" value={region} disabled={busy} onChange={e=>{setRegion(e.target.value);patch({club:""});setArtwork(a=>({...a,manual:false}));setPreviewStyle(teamStyle(form.league,""));}}><option value="">All countries</option>{availableRegions.map(r=><option key={r}>{r}</option>)}</select></label>}
+      <label>{form.league==="world-cup"?"World Cup collection / national team":form.league==="country"?"Country / national team":form.league==="club"?"Club":"League collection"}<select aria-label="Upload club" disabled={busy} value={isCustomClub?"__custom":match?.name||""} onChange={e=>{const custom=e.target.value==="__custom";setCustomClub(custom);const club=custom?"":e.target.value;patch({club});setArtwork(a=>({...a,manual:false}));setPreviewStyle(teamStyle(form.league,club));}}><option value="">Select collection</option>{clubChoices.map(c=><option key={c.normalized_name} value={c.name}>{c.name}{c.enabled?"":" (Hidden)"}</option>)}{!isLeagueWideCategory(form.league)&&form.league!=="club"&&<option value="__custom">Add custom team</option>}</select></label>
       {form.league==="club"&&<p className="field-note">Add new clubs, countries and crests in Collections.</p>}
       {editing&&isLeagueWideCategory(form.league)&&form.club!==leagueWide&&<p className="sample-note">This older upload has a club-specific collection. Select UCL Fonts to move it to the new club directory, or select League-wide if it is shared by the league.</p>}
-      {isCustomClub&&<label>Custom collection name<input required maxLength={100} value={form.club} onChange={e=>{patch({club:e.target.value});setPreviewStyle(teamStyle(form.league,e.target.value));}}/></label>}
+      {isCustomClub&&<label>Custom collection name<input required maxLength={100} value={form.club} onChange={e=>{patch({club:e.target.value});setArtwork(a=>({...a,manual:false}));setPreviewStyle(teamStyle(form.league,e.target.value));}}/></label>}
       {match&&!match.enabled&&<p className="sample-note">This collection is hidden. Publishing the font will not make it visible until you enable the collection.</p>}
       <label>Year / season<input aria-label="Upload season" required list="seasons" pattern="[0-9]{4}(/[0-9]{2})?" placeholder={calendar?"2026":"2025/26"} value={form.season} onChange={e=>patch({season:e.target.value})}/><datalist id="seasons">{yearSuggestions.map(y=><option key={y} value={y}/>)}</datalist></label>
       <label>Competition (optional)<input maxLength={100} placeholder="e.g. Champions League, domestic cup, league" value={form.competition} onChange={e=>patch({competition:e.target.value})}/></label>
@@ -291,7 +339,7 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
       {editing&&!font&&passwordSaved&&<label className="check-label"><input type="checkbox" disabled={busy} checked={removePassword} onChange={e=>{setRemovePassword(e.target.checked);if(e.target.checked)setDeliveryPassword("");}}/> Remove saved file password</label>}
       {(replacementArchive||existingArchive)&&<label>{replacementArchive?"Extracted preview font (required)":"Extracted preview font (optional)"}<input key={"preview-source-"+formVersion+":"+String(font?.name||"")} type="file" accept=".ttf,.otf,.woff,.woff2" required={replacementArchive} disabled={busy} onChange={e=>setPreviewFont(e.target.files?.[0]||null)}/><span className="field-note">Extract the matching font on your computer using its password. It is only used here to render the watermarked image, never uploaded as the download file.</span></label>}
       <p className="field-note">The preview uses A–Z and 0–9 with home-kit patterns and colors. Missing glyphs are omitted, never substituted.</p>
-      <PreviewStudio source={previewSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing&&!font&&!existingArchive?loadExistingFont:undefined} onReset={()=>setPreviewStyle(teamStyle(form.league,form.club))} loading={busy} disabled={busy}/>
+      <PreviewStudio source={previewSource} style={previewStyle} onStyle={setPreviewStyle} existing={editing&&hasProtectedPreview(editing)?previewUrls.get(editing.preview_path!):undefined} onLoad={editing&&!font&&!existingArchive?loadExistingFont:undefined} onReset={()=>{setArtwork(a=>({...a,manual:false}));setPreviewStyle(kitReference(identity).style);setAssets(a=>({...a,"main-background":undefined}));}} loading={busy||assetsLoading} disabled={busy||assetsLoading} options={previewOptions} onArtwork={setArtwork} onAsset={setAsset} archive={replacementArchive||existingArchive}/>
       <label>Optional private artwork (admin archive only)<input key={"cover-"+formVersion} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCover(e.target.files?.[0]||null)}/>{cover && <span className="field-note">{cover.name}</span>}{editing?.cover_path && <span className="field-note">Existing artwork is kept privately.</span>}</label>
       <label className="check-label"><input type="checkbox" checked={form.is_hot} onChange={e=>patch({is_hot:e.target.checked})}/> Feature in HOT FONTS</label>
       <label className="check-label"><input type="checkbox" checked={form.published} onChange={e=>patch({published:e.target.checked})}/> Publish on storefront</label>
@@ -301,12 +349,12 @@ function ManageFonts({onChanged}:{onChanged:()=>void}) {
     </form>
     <div className="manage-list">
       <h2>Uploaded fonts <span>({rows.length})</span></h2>
-      {rows.some(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path))&&<div className="migration-note"><p>{rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path)).length} fonts can be regenerated with home-kit backgrounds and the centered watermark. Original files are unchanged. Current protected previews remain available until replaced.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Regenerate all home-kit previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
+      {rows.some(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path)&&!r.preview_metadata?.artwork)&&<div className="migration-note"><p>{rows.filter(r=>needsWatermarkRefresh(r)&&!archiveFile.test(r.font_path)&&!r.preview_metadata?.artwork).length} fonts can be regenerated with home-kit backgrounds and the centered watermark. Original files are unchanged. Current protected previews remain available until replaced.</p><button type="button" className="cta" disabled={busy||loading} onClick={regenerateLegacy}>Regenerate all V12 previews</button>{migrationProgress&&<p role="status">{migrationProgress}</p>}</div>}
       <div className="admin-search"><Search size={18}/><input type="search" aria-label="Search uploaded fonts" placeholder="Name, club or season" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select aria-label="Filter admin by league" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leagues</option>{leagues.map(l=><option key={l.id} value={l.id}>{adminLeagueName(l.id)}</option>)}</select>
       {loading ? <p>Loading fonts…</p> : !visible.length ? <p className="empty-state">No uploaded fonts match. Use the upload form to add one.</p> : visible.map(r=><article className="manage-row" key={r.id}>
         {hasProtectedPreview(r)&&previewUrls.get(r.preview_path!)&&<img src={previewUrls.get(r.preview_path!)} alt="Watermarked preview"/>}
-        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.is_hot?"🔥 Hot · ":""}{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {fontPriceLabel()} · {needsWatermarkRefresh(r)?"Home-kit refresh needed":"Protected preview"}</span></div>
+        <div><h3>{r.name}</h3><p>{leagueName(r.league)} · {r.club} · {r.season}{r.competition?" · "+r.competition:""}</p><span className="status-note">{r.is_hot?"🔥 Hot · ":""}{r.published?(collections.some(c=>c.enabled&&c.league===r.league&&sameCollection(c.name,r.club))?"Published":"Published · collection hidden"):"Draft"} · {fontPriceLabel()} · {needsWatermarkRefresh(r)?"V12 preview refresh needed":"Protected preview"}</span></div>
         <div className="manage-actions"><button disabled={busy} className="under" onClick={()=>toggleHot(r)}>{r.is_hot?"Remove hot":"🔥 Feature"}</button><button disabled={busy} className="under" onClick={()=>edit(r)}><Pencil size={16}/> Edit</button>{r.published && <button disabled={busy} className="under" onClick={()=>archive(r)}><Archive size={16}/> Unpublish</button>}</div>
       </article>)}
     </div>

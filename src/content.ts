@@ -94,7 +94,7 @@ export const PREVIEW_WATERMARK_STYLE = "center-v1";
 export const FONT_PRICE_USD = 2;
 export const FONT_PRICE_NGN = 2000;
 export const fontPriceLabel=(count=1)=>"$"+(FONT_PRICE_USD*count).toFixed(2)+" / ₦"+(FONT_PRICE_NGN*count).toLocaleString("en-NG");
-export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number; watermarkStyle?:string; kitBackgroundVersion?:string };
+export type PreviewMetadata = PreviewStyle & { actualText:string; actualNumber:string; characters:string; glyphCount:number; version?:number; watermarkStyle?:string; kitBackgroundVersion?:string; layoutVersion?:number; artwork?:import("./seasonKits").ArtworkSettings; backgroundStatus?:string; slides?:{team:string;path:string;backgroundStatus:string}[] };
 type PlayerPreset = PreviewStyle & { reference: string };
 const playerPresets = teamPresets as {clubs: Record<string,PlayerPreset>; countries: Record<string,PlayerPreset>; leagues:Record<string,PlayerPreset>};
 const teamKey = (name:string)=>normalizeName(name).replace(/[’']/g,"");
@@ -131,6 +131,7 @@ export type Font = {
   competition?: string;
   clubRegion?: string;
   previewImage?: string;
+  previewSlides?: {team:string;url:string;backgroundStatus:string}[];
   specimenImage?: string;
   previewMetadata?: PreviewMetadata;
   previewPreset?: PreviewStyle;

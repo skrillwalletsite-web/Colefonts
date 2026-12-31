@@ -2153,3 +2153,21 @@ header .logo{filter:none}
 .commerce-admin-row .commerce-form{min-width:min(100%,230px);max-width:340px}
 .commerce-admin-row small{font-size:12px;color:#706873}
 @media(max-width:650px){.request-strip,.commerce-admin-row{flex-direction:column;align-items:flex-start}.commerce-fields{grid-template-columns:1fr}.commerce-admin-row .commerce-form{width:100%}.commerce-card{border-radius:15px}.commerce-page{padding-inline:12px}.request-strip{padding:16px}.commerce-form .cta{width:100%;justify-content:center}}
+
+/* V12 — keep the established homepage and navigation unchanged. */
+.typography-art{aspect-ratio:16/9;height:auto}
+.product-preview-gallery{min-width:0}
+.specimen-gallery-controls{margin-top:10px;display:grid;gap:9px}
+.specimen-gallery-controls .row{gap:8px;justify-content:space-between;text-align:center}
+.specimen-gallery-controls .row button{background:#fff;color:#bf1233;border:1px solid #e3d8dc;border-radius:50%;width:36px;height:36px;font-size:24px;line-height:1;flex-shrink:0}
+.specimen-gallery-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.specimen-gallery-tabs button{font-size:.77rem;border:1px solid #ddd3d7;border-radius:999px;background:#fff;padding:7px 10px;color:#252025}
+.specimen-gallery-tabs button[aria-pressed=true]{background:#c91032;color:#fff;border-color:#c91032}
+.gallery-pause{justify-self:start;font-size:.8rem}
+.preview-formats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.preview-formats>span{width:100%;font-size:.85rem}
+.preview-team-assets{border:1px solid #e4dce0;border-radius:10px;padding:10px}
+.preview-team-assets>div{padding:12px 0;border-bottom:1px solid #e4dce0}
+.preview-team-assets>div:last-child{border-bottom:0}
+.preview-team-assets summary{cursor:pointer;font-weight:700}
+.preview-studio .field-note a{color:#b40f2d;text-decoration:underline}

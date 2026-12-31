@@ -1,0 +1,57 @@
+COLEFONTS V12 — SEASON PREVIEW STUDIO
+=====================================
+Install over the V11 version already deployed. This is an updated-files ZIP,
+NOT a new project. Do not delete the repository or Supabase project.
+
+1. Run COLEFONTS_V12_SETUP.sql in your EXISTING ColeFonts Supabase SQL Editor.
+   This assumes V11 password setup has already run. The migration is repeatable.
+   It adds a private artwork bucket, and allows signed access to protected
+   published preview slides. It does not change original font files, admin
+   accounts, passwords, orders, request records, payments, prices or publish flags.
+2. Extract the update ZIP INTO the root of your existing ColeFonts GitHub folder.
+   Allow replacement of files when asked. Keep the same folder paths.
+   Do not replace package.json, your existing .env, Vercel settings or database.
+3. Commit changes in GitHub Desktop, then Push origin. Wait for Vercel to show Ready.
+4. Open https://colefonts.vercel.app/admin and authenticate as usual.
+   In Font catalogue, choose Regenerate all V12 previews for existing standalone
+   TTF/OTF/WOFF/WOFF2 uploads. The originals and passwords are not replaced.
+   ZIP/RAR/7z: edit each record, choose the already-extracted matching individual
+   font in the Extracted preview font field, then save. The existing archive and
+   password remain untouched. Encrypted archive contents cannot be rendered from
+   the archive itself in this browser.
+5. A preview appears in the editor before you save if the font is loaded.
+   Confirm season, club, and lettering colour; you can choose an internal
+   print/outline treatment or Original glyphs. Visual finishes are not added to
+   the downloadable font. Select actual included formats for archives.
+6. Optional: upload a flat, licensed home-kit background or matching crest.
+   Each Premier League club slide has an optional individual background and crest.
+   "Reset to season defaults" removes the main custom background; individual
+   assets also have a "Use automatic artwork" button. If an existing custom
+   artwork has another season, replace/reset it before saving a new season.
+7. A season reference means the palette and broad pattern are informed by a kit
+   reference, NOT an exact reproduction or a licensed photograph. The bundled
+   reference list is intentionally limited to documented seasons; no nearest-year
+   substitution is used. Unknown seasons are labelled "exact season unverified."
+   A real, correctly licensed season-specific image is required for exact patterns.
+   National federation crests not in the existing collection must be supplied in
+   the admin panel, rather than inventing a badge. Logos and decorative outlines
+   are presentation only and are clipped to genuine glyphs.
+8. Premier League main catalogue preview uses league-inspired artwork; product
+   detail shows that image followed by the six club previews in a 3-second
+   slideshow (manual navigation and pause). Old published previews remain
+   available until regenerated.
+
+Notes:
+- The preview artwork is rasterized at 720×405 with one baked-in watermark.
+  Watermarking discourages reuse; it cannot make screenshots impossible.
+- Formats are detected for direct uploads. Archive format labels are optional
+  and manually selected, not guessed from the extracted specimen.
+- Only upload fonts, crests and jersey artwork you have rights to use.
+- The existing price policy and homepage jersey carousel are unchanged.
+- Browser favicon caches may delay the red CO/LE icon. Hard refresh or use a
+  private tab to see the new icon after deployment.
+- Validated TypeScript and Vite production build, resolver tests. Live Supabase
+  migration and browser visual review require your deployed project; no live
+  database actions were taken.
+
+Reference registry: src/seasonKits.ts (links to the respective source pages).

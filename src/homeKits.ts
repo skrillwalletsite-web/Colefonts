@@ -1,7 +1,7 @@
 export const KIT_BACKGROUND_VERSION = "home-kit-v1";
 export const kitPatterns = [
   ["plain","Plain fabric"],["side-panels","Contrast side panels"],["stripes","Vertical stripes"],
-  ["pinstripes","Fine pinstripes"],["center-stripe","Central stripe"]
+  ["pinstripes","Fine pinstripes"],["center-stripe","Central stripe"],["geometric","Tonal geometric fabric"],["houndstooth","Tonal woven pattern"],["sash","Diagonal sash"],["league-graphic","League graphic"],["checkerboard","Checkerboard"],["gradient-stripes","Gradient stripes"]
 ] as const;
 export type KitPattern = typeof kitPatterns[number][0];
 export type KitPalette = {background:string;foreground:string;accent:string;kitPattern:KitPattern};
